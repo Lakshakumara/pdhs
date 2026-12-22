@@ -38,11 +38,7 @@ export const SCOPE_ROLES: Record<ScopeType, RoleType[]> = {
     RoleType.BIOMEDICAL_TECHNICIAN,
     RoleType.PROCUREMENT_OFFICER,
   ],
-  [ScopeType.RDHS]: [
-    RoleType.SUPER_ADMIN_RDHS,
-    RoleType.ADMIN_RDHS,
-    RoleType.VIEWER_RDHS,
-  ],
+  [ScopeType.RDHS]: [RoleType.SUPER_ADMIN_RDHS, RoleType.ADMIN_RDHS, RoleType.VIEWER_RDHS],
   [ScopeType.INSTITUTE]: [
     RoleType.SUPER_ADMIN_INSTITUTE,
     RoleType.ADMIN_INSTITUTE,
@@ -53,24 +49,24 @@ export const SCOPE_ROLES: Record<ScopeType, RoleType[]> = {
 
 // Display metadata for role badges / selects (UI only — not auth logic)
 export const ROLE_META: Record<RoleType, { label: string; color: string }> = {
-  [RoleType.SUPER_ADMIN_PDHS]: { label: "Super Admin (PDHS)", color: "#dc2626" },
-  [RoleType.ADMIN_PDHS]: { label: "Admin (PDHS)", color: "#7c3aed" },
-  [RoleType.VIEWER_PDHS]: { label: "Viewer (PDHS)", color: "#0284c7" },
-  [RoleType.SUPER_ADMIN_RDHS]: { label: "Super Admin (RDHS)", color: "#ea580c" },
-  [RoleType.ADMIN_RDHS]: { label: "Admin (RDHS)", color: "#6d28d9" },
-  [RoleType.VIEWER_RDHS]: { label: "Viewer (RDHS)", color: "#0369a1" },
-  [RoleType.SUPER_ADMIN_INSTITUTE]: { label: "Super Admin (Institute)", color: "#d97706" },
-  [RoleType.ADMIN_INSTITUTE]: { label: "Admin (Institute)", color: "#5b21b6" },
-  [RoleType.VIEWER_INSTITUTE]: { label: "Viewer (Institute)", color: "#075985" },
-  [RoleType.STORE_KEEPER]: { label: "Store Keeper", color: "#16a34a" },
-  [RoleType.BIOMEDICAL_TECHNICIAN]: { label: "Biomedical Technician", color: "#059669" },
-  [RoleType.PROCUREMENT_OFFICER]: { label: "Procurement Officer", color: "#0d9488" },
-  [RoleType.INSTITUTION_USER]: { label: "Institution User", color: "#6b7280" },
+  [RoleType.SUPER_ADMIN_PDHS]: { label: 'Super Admin (PDHS)', color: '#dc2626' },
+  [RoleType.ADMIN_PDHS]: { label: 'Admin (PDHS)', color: '#7c3aed' },
+  [RoleType.VIEWER_PDHS]: { label: 'Viewer (PDHS)', color: '#0284c7' },
+  [RoleType.SUPER_ADMIN_RDHS]: { label: 'Super Admin (RDHS)', color: '#ea580c' },
+  [RoleType.ADMIN_RDHS]: { label: 'Admin (RDHS)', color: '#6d28d9' },
+  [RoleType.VIEWER_RDHS]: { label: 'Viewer (RDHS)', color: '#0369a1' },
+  [RoleType.SUPER_ADMIN_INSTITUTE]: { label: 'Super Admin (Institute)', color: '#d97706' },
+  [RoleType.ADMIN_INSTITUTE]: { label: 'Admin (Institute)', color: '#5b21b6' },
+  [RoleType.VIEWER_INSTITUTE]: { label: 'Viewer (Institute)', color: '#075985' },
+  [RoleType.STORE_KEEPER]: { label: 'Store Keeper', color: '#16a34a' },
+  [RoleType.BIOMEDICAL_TECHNICIAN]: { label: 'Biomedical Technician', color: '#059669' },
+  [RoleType.PROCUREMENT_OFFICER]: { label: 'Procurement Officer', color: '#0d9488' },
+  [RoleType.INSTITUTION_USER]: { label: 'Institution User', color: '#6b7280' },
 };
 
 // Display metadata for scope level selects
 export const SCOPE_META: Record<ScopeType, { label: string }> = {
-  [ScopeType.PDHS]: { label: "PDHS (System-wide)" },
-  [ScopeType.RDHS]: { label: "RDHS (District)" },
-  [ScopeType.INSTITUTE]: { label: "Institute" },
+  [ScopeType.PDHS]: { label: 'PDHS (System-wide)' },
+  [ScopeType.RDHS]: { label: 'RDHS (District)' },
+  [ScopeType.INSTITUTE]: { label: 'Institute' },
 };

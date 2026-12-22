@@ -26,11 +26,7 @@
 
       <!-- Hero content -->
       <div class="space-y-6 max-w-md">
-        <img
-          src="https://upload.wikimedia.org/wikipedia/commons/5/5f/Emblem_of_Sri_Lanka.svg"
-          alt="Sri Lanka Crest"
-          class="h-16 w-auto opacity-90"
-        />
+        <img src="emblem-sri-lanka.svg" alt="Sri Lanka Crest" class="h-16 w-auto opacity-90" />
 
         <h1 class="text-3xl font-bold leading-tight">Biomedical Equipment Management System</h1>
 
@@ -135,7 +131,7 @@
               id="username"
               type="text"
               formControlName="username"
-              placeholder="usename"
+              placeholder="username"
               autocomplete="username"
               class="w-full !rounded-xl"
               [ngClass]="{
@@ -161,7 +157,7 @@
                 Password
               </label>
               <a
-                href="javascript:void(0)"
+                routerLink="/forgot-password"
                 class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
               >
                 Forgot password?

@@ -119,6 +119,22 @@ Run-Step "Running DB migrations" {
     npx prisma migrate deploy
 }
 
+Run-Step "Seeding base data (empty DB only)" {
+    Set-Location $backendPath
+    # The seed is upsert-based, but it also resets `active` / `mustChangePassword`
+    # on the accounts it knows about — so only run it when the DB has no users yet
+    # (i.e. a fresh install). Never re-seed a live database.
+    $userCount = node -e "require('dotenv').config();const{Client}=require('pg');(async()=>{const c=new Client({connectionString:process.env.DATABASE_URL});await c.connect();const r=await c.query('select count(*)::int as n from pdhs.users');console.log(r.rows[0].n);await c.end()})().catch(()=>process.exit(1))" | Select-Object -Last 1
+    if ($LASTEXITCODE -ne 0) { throw "Could not count rows in pdhs.users (is the DB migrated / .env correct?)" }
+    if ([int]$userCount -eq 0) {
+        Write-Host "  Empty database — running npm run seed"
+        npm run seed
+    }
+    else {
+        Write-Host "  $userCount users already present — seed skipped"
+    }
+}
+
 Run-Step "Restarting via PM2" {
     Set-Location $backendPath
     $pmListText = pm2 list

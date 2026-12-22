@@ -182,18 +182,6 @@
           <i class="pi pi-sign-out text-lg group-hover:scale-110 transition-transform"></i>
           <span *ngIf="!isSidebarCollapsed" class="text-sm font-medium">Logout</span>
         </a>
-
-        <a
-          routerLink="/test"
-          routerLinkActive="bg-emerald-500 text-white dark:bg-emerald-600 dark:text-white"
-          [routerLinkActiveOptions]="{ exact: true }"
-          class="flex items-center gap-3 px-3.5 py-3 rounded-xl transition-all duration-150 hover:bg-zinc-100 dark:hover:bg-zinc-800 group"
-          [title]="'Test'"
-          [class.justify-center]="isSidebarCollapsed"
-        >
-          <i class="pi pi-users text-lg group-hover:scale-110 transition-transform"></i>
-          <span *ngIf="!isSidebarCollapsed" class="text-sm font-medium">Test</span>
-        </a>
       </nav>
     </div>
 

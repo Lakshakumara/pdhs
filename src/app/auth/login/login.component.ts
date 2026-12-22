@@ -7,7 +7,7 @@ import {
   FormGroup,
   Validators,
 } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
@@ -34,6 +34,7 @@ interface DevUserOption {
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
+    RouterLink,
     InputTextModule,
     PasswordModule,
     ButtonModule,
@@ -53,7 +54,7 @@ export class LoginComponent {
   loginForm: FormGroup;
   error = signal<string | null>(null);
   loading = signal(false);
-  rememberMe = signal(false);
+  rememberMe = false;
 
   /**
    * Dev-only quick login panel. Driven by environment.production so it's
@@ -97,11 +98,17 @@ export class LoginComponent {
     this.error.set(null);
     const { username, password } = this.loginForm.value;
 
-    this.authService.login(username, password).subscribe({
+    this.authService.login(username, password, this.rememberMe).subscribe({
       next: () => {
         this.loading.set(false);
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        this.router.navigateByUrl(returnUrl || '/dashboard');
+        // Only honour same-origin absolute paths — blocks open redirects
+        // like returnUrl=https://evil.com or //evil.com.
+        const safeReturn =
+          returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')
+            ? returnUrl
+            : '/dashboard';
+        this.router.navigateByUrl(safeReturn);
       },
       error: () => {
         this.loading.set(false);

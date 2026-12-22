@@ -8,6 +8,7 @@ import {
   Institution,
   RepairPriority,
   RepairRequest,
+  RepairRequestApprovalResult,
   Supplier,
   VendorCompletedDto,
   WorkOrder,
@@ -178,19 +179,53 @@ export class UpsertService {
       );
   }
 
+  approveRepairRequest(
+    repairRequestId: string,
+    stage: 'MS' | 'RDHS' | 'PDHS',
+    approved: boolean,
+    comment?: string,
+  ): Observable<RepairRequestApprovalResult> {
+    return this.http
+      .put<RepairRequestApprovalResult>(
+        `${this.baseUrl}/repair-requests/${repairRequestId}/approve`,
+        {
+          stage,
+          approved,
+          comment,
+        },
+      )
+      .pipe(
+        tap(() => {
+          this.logAudit(
+            'UPDATE',
+            'RepairRequest',
+            repairRequestId,
+            `${stage} ${approved ? 'approved' : 'rejected'} repair request.`,
+          );
+        }),
+      );
+  }
+
   approveRepairStage(
     workOrderId: string,
     stage: 'MS' | 'RDHS' | 'PDHS',
     comment?: string,
+    approved = true,
   ): Observable<WorkOrderChainResult> {
     return this.http
       .put<WorkOrderChainResult>(`${this.baseUrl}/work-orders/${workOrderId}/approve`, {
         stage,
+        approved,
         comment,
       })
       .pipe(
         tap(() => {
-          this.logAudit('UPDATE', 'WorkOrder', workOrderId, `${stage} approval recorded.`);
+          this.logAudit(
+            'UPDATE',
+            'WorkOrder',
+            workOrderId,
+            `${stage} ${approved ? 'approved' : 'rejected'} payment approval stage.`,
+          );
         }),
       );
   }

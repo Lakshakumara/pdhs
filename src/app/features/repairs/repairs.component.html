@@ -117,7 +117,7 @@
 
           <td class="text-zinc-500">{{ req.submissionDate | date: 'mediumDate' }}</td>
 
-          <!-- Status — shows work order status badge -->
+          <!-- Status — shows work order status badge + request approval pills -->
           <td>
             <p-tag
               *ngIf="req.workOrder"
@@ -125,6 +125,53 @@
               [severity]="getStatusSeverity(req.workOrder.status)"
               styleClass="text-[9px]"
             />
+            <div class="flex items-center gap-1 mt-1">
+              <span
+                class="px-1.5 py-0.5 rounded text-[8px] font-bold"
+                [ngClass]="
+                  req.msApproval
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : req.msApprovalComment
+                      ? 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                      : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500'
+                "
+                [pTooltip]="
+                  'MS Request: ' + approvalBadge(req.msApproval, req.msApprovalComment).label
+                "
+                tooltipPosition="top"
+                >MS</span
+              >
+              <span
+                class="px-1.5 py-0.5 rounded text-[8px] font-bold"
+                [ngClass]="
+                  req.rdhsApproval
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : req.rdhsApprovalComment
+                      ? 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                      : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500'
+                "
+                [pTooltip]="
+                  'RDHS Request: ' + approvalBadge(req.rdhsApproval, req.rdhsApprovalComment).label
+                "
+                tooltipPosition="top"
+                >RDHS</span
+              >
+              <span
+                class="px-1.5 py-0.5 rounded text-[8px] font-bold"
+                [ngClass]="
+                  req.pdhsApproval
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : req.pdhsApprovalComment
+                      ? 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                      : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500'
+                "
+                [pTooltip]="
+                  'PDHS Request: ' + approvalBadge(req.pdhsApproval, req.pdhsApprovalComment).label
+                "
+                tooltipPosition="top"
+                >PDHS</span
+              >
+            </div>
           </td>
 
           <!-- Track badge — INTERNAL or COMPANY -->
@@ -244,6 +291,109 @@
       </h3>
       <p class="text-[10px] font-mono text-zinc-400 mb-4">Ticket: {{ req.id }}</p>
 
+      <!-- Three-level Repair Request Approval Chain (MS → RDHS → PDHS) -->
+      <div
+        class="mb-6 p-4 bg-zinc-50 dark:bg-zinc-800/40 rounded-xl border border-zinc-100 dark:border-zinc-700"
+      >
+        <p class="text-[10px] uppercase font-bold text-zinc-400 mb-3 tracking-wider">
+          Repair Request Approvals (MS → RDHS → PDHS)
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- MS -->
+          <div
+            class="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 space-y-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-zinc-800 dark:text-zinc-100">Hospital MS</span>
+              <p-tag
+                [value]="approvalBadge(req.msApproval, req.msApprovalComment).label"
+                [severity]="approvalBadge(req.msApproval, req.msApprovalComment).severity"
+                styleClass="text-[9px]"
+              />
+            </div>
+            @if (req.msApprovalComment) {
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">
+                {{ req.msApprovalComment }}
+              </p>
+            }
+            <ng-container *appHasPermission="permission.REPAIR_REQUEST_APPROVE_MS">
+              @if (canApproveRequestStage(req, 'MS')) {
+                <p-button
+                  [label]="req.msApproval ? 'Update Decision' : 'Review'"
+                  icon="pi pi-check-square"
+                  size="small"
+                  [outlined]="true"
+                  styleClass="w-full mt-1"
+                  (onClick)="openRequestApprovalModal('MS')"
+                />
+              }
+            </ng-container>
+          </div>
+
+          <!-- RDHS -->
+          <div
+            class="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 space-y-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-zinc-800 dark:text-zinc-100">RDHS</span>
+              <p-tag
+                [value]="approvalBadge(req.rdhsApproval, req.rdhsApprovalComment).label"
+                [severity]="approvalBadge(req.rdhsApproval, req.rdhsApprovalComment).severity"
+                styleClass="text-[9px]"
+              />
+            </div>
+            @if (req.rdhsApprovalComment) {
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">
+                {{ req.rdhsApprovalComment }}
+              </p>
+            }
+            <ng-container *appHasPermission="permission.REPAIR_REQUEST_APPROVE_RDHS">
+              @if (canApproveRequestStage(req, 'RDHS')) {
+                <p-button
+                  [label]="req.rdhsApproval ? 'Update Decision' : 'Review'"
+                  icon="pi pi-check-square"
+                  size="small"
+                  [outlined]="true"
+                  styleClass="w-full mt-1"
+                  (onClick)="openRequestApprovalModal('RDHS')"
+                />
+              }
+            </ng-container>
+          </div>
+
+          <!-- PDHS -->
+          <div
+            class="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 space-y-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-zinc-800 dark:text-zinc-100">PDHS</span>
+              <p-tag
+                [value]="approvalBadge(req.pdhsApproval, req.pdhsApprovalComment).label"
+                [severity]="approvalBadge(req.pdhsApproval, req.pdhsApprovalComment).severity"
+                styleClass="text-[9px]"
+              />
+            </div>
+            @if (req.pdhsApprovalComment) {
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">
+                {{ req.pdhsApprovalComment }}
+              </p>
+            }
+            <ng-container *appHasPermission="permission.REPAIR_REQUEST_APPROVE_PDHS">
+              @if (canApproveRequestStage(req, 'PDHS')) {
+                <p-button
+                  [label]="req.pdhsApproval ? 'Update Decision' : 'Review'"
+                  icon="pi pi-check-square"
+                  size="small"
+                  [outlined]="true"
+                  styleClass="w-full mt-1"
+                  (onClick)="openRequestApprovalModal('PDHS')"
+                />
+              }
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
       <ng-container *ngIf="req.workOrder as wo">
         <!-- Current Status + Track -->
         <div
@@ -276,40 +426,139 @@
           </div>
         </div>
 
-        <!-- Lifecycle stepper — shows the repair phase for the active
-             track, then the shared post-repair chain -->
-        <div class="mb-6">
-          <p class="text-[10px] uppercase font-bold text-zinc-400 mb-3 tracking-wider">
-            Lifecycle Progress
-          </p>
+        <!-- Two-phase Lifecycle Progress:
+             Phase 1: Actual Repair (Submitted → Completed)
+             Phase 2: Review, Payment & Closure (User Review → Closed) -->
+        <div class="mb-6 space-y-3">
+          <!-- Phase 1: Actual Repair Progress -->
           <div
-            class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 relative"
+            class="p-4 rounded-xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/30 dark:bg-emerald-950/10"
           >
-            <div
-              class="absolute hidden md:block left-4 right-4 top-4 h-0.5 bg-zinc-200 dark:bg-zinc-700 -z-10"
-            ></div>
-            <div
-              *ngFor="let s of stepsForTrack(wo.repairTrack); let i = index"
-              class="flex md:flex-col items-center gap-2 z-10"
-            >
-              <div
-                [class.bg-emerald-500]="isStepComplete(s, wo.status, wo.repairTrack)"
-                [class.text-white]="isStepComplete(s, wo.status, wo.repairTrack)"
-                [class.bg-zinc-200]="!isStepComplete(s, wo.status, wo.repairTrack)"
-                [class.text-zinc-500]="!isStepComplete(s, wo.status, wo.repairTrack)"
-                class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10px] shadow-sm transition-all"
-              >
-                <i
-                  class="pi pi-check text-[9px]"
-                  *ngIf="isStepComplete(s, wo.status, wo.repairTrack)"
-                ></i>
-                <span *ngIf="!isStepComplete(s, wo.status, wo.repairTrack)">{{ i + 1 }}</span>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold"
+                  >1</span
+                >
+                <p
+                  class="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 tracking-wider"
+                >
+                  Repair Progress
+                </p>
+                <span class="text-[10px] text-zinc-400 dark:text-zinc-500">
+                  ({{ wo.repairTrack === 'VENDOR' ? 'Company Track' : 'Internal Track' }})
+                </span>
               </div>
-              <p
-                class="text-[9px] font-bold text-zinc-600 dark:text-zinc-400 md:text-center leading-tight max-w-[60px]"
+              <p-tag
+                [value]="phaseStatus('repair', wo).label"
+                [severity]="phaseStatus('repair', wo).severity"
+                styleClass="text-[9px]"
+              />
+            </div>
+
+            <div class="relative grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-y-4 gap-x-2">
+              <div
+                class="hidden md:block absolute left-[8.33%] right-[8.33%] top-3.5 h-0.5 bg-zinc-200 dark:bg-zinc-700"
+              ></div>
+              <div
+                *ngFor="let s of repairStepsForTrack(wo.repairTrack); let i = index"
+                class="relative z-10 flex flex-col items-center text-center gap-1.5"
               >
-                {{ stepLabel(s) }}
-              </p>
+                <div
+                  [ngClass]="
+                    isStepComplete(s, wo.status, wo.repairTrack)
+                      ? isCurrentStep(s, wo.status)
+                        ? 'bg-emerald-600 text-white ring-4 ring-emerald-200 dark:ring-emerald-900/70'
+                        : 'bg-emerald-500 text-white'
+                      : 'bg-white dark:bg-zinc-900 text-zinc-400 border-2 border-zinc-200 dark:border-zinc-700'
+                  "
+                  class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10px] shadow-sm transition-all"
+                >
+                  <i
+                    class="pi pi-check text-[9px]"
+                    *ngIf="isStepComplete(s, wo.status, wo.repairTrack)"
+                  ></i>
+                  <span *ngIf="!isStepComplete(s, wo.status, wo.repairTrack)">{{ i + 1 }}</span>
+                </div>
+                <p
+                  class="text-[10px] leading-tight"
+                  [ngClass]="
+                    isCurrentStep(s, wo.status)
+                      ? 'font-bold text-emerald-700 dark:text-emerald-300'
+                      : isStepComplete(s, wo.status, wo.repairTrack)
+                        ? 'font-semibold text-zinc-700 dark:text-zinc-300'
+                        : 'font-medium text-zinc-400 dark:text-zinc-500'
+                  "
+                >
+                  {{ stepLabel(s) }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 2: Review, Payment & Closure -->
+          <div
+            class="p-4 rounded-xl border border-sky-100 dark:border-sky-900/40 bg-sky-50/30 dark:bg-sky-950/10"
+          >
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[10px] font-bold"
+                  >2</span
+                >
+                <p
+                  class="text-[10px] uppercase font-bold text-sky-700 dark:text-sky-400 tracking-wider"
+                >
+                  Review, Payment &amp; Closure
+                </p>
+                <span class="text-[10px] text-zinc-400 dark:text-zinc-500">
+                  (MS → RDHS → PDHD)
+                </span>
+              </div>
+              <p-tag
+                [value]="phaseStatus('payment', wo).label"
+                [severity]="phaseStatus('payment', wo).severity"
+                styleClass="text-[9px]"
+              />
+            </div>
+
+            <div class="relative grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-y-4 gap-x-2">
+              <div
+                class="hidden md:block absolute left-[8.33%] right-[8.33%] top-3.5 h-0.5 bg-zinc-200 dark:bg-zinc-700"
+              ></div>
+              <div
+                *ngFor="let s of paymentSteps; let i = index"
+                class="relative z-10 flex flex-col items-center text-center gap-1.5"
+              >
+                <div
+                  [ngClass]="
+                    isStepComplete(s, wo.status, wo.repairTrack)
+                      ? isCurrentStep(s, wo.status)
+                        ? 'bg-sky-600 text-white ring-4 ring-sky-200 dark:ring-sky-900/70'
+                        : 'bg-sky-500 text-white'
+                      : 'bg-white dark:bg-zinc-900 text-zinc-400 border-2 border-zinc-200 dark:border-zinc-700'
+                  "
+                  class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10px] shadow-sm transition-all"
+                >
+                  <i
+                    class="pi pi-check text-[9px]"
+                    *ngIf="isStepComplete(s, wo.status, wo.repairTrack)"
+                  ></i>
+                  <span *ngIf="!isStepComplete(s, wo.status, wo.repairTrack)">{{ i + 1 }}</span>
+                </div>
+                <p
+                  class="text-[10px] leading-tight"
+                  [ngClass]="
+                    isCurrentStep(s, wo.status)
+                      ? 'font-bold text-sky-700 dark:text-sky-300'
+                      : isStepComplete(s, wo.status, wo.repairTrack)
+                        ? 'font-semibold text-zinc-700 dark:text-zinc-300'
+                        : 'font-medium text-zinc-400 dark:text-zinc-500'
+                  "
+                >
+                  {{ stepLabel(s) }}
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -473,6 +722,74 @@
             </ng-template>
           </p-table>
         </div>
+
+        <!-- Payment Approvals Summary (MS → RDHS → PDHD) -->
+        @if (showPaymentApprovalCard(wo)) {
+          <div
+            class="mt-6 p-4 bg-sky-50/40 dark:bg-sky-950/10 rounded-xl border border-sky-100 dark:border-sky-900/30"
+          >
+            <p
+              class="text-[10px] uppercase font-bold text-sky-600 dark:text-sky-400 mb-3 tracking-wider"
+            >
+              Payment Approvals (MS → RDHS → PDHD)
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div
+                class="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 space-y-1.5"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-zinc-800 dark:text-zinc-100">MS</span>
+                  <p-tag
+                    [value]="approvalBadge(wo.msApproval, wo.msApprovalComment).label"
+                    [severity]="approvalBadge(wo.msApproval, wo.msApprovalComment).severity"
+                    styleClass="text-[9px]"
+                  />
+                </div>
+                @if (wo.msApprovalComment) {
+                  <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">
+                    {{ wo.msApprovalComment }}
+                  </p>
+                }
+              </div>
+
+              <div
+                class="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 space-y-1.5"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-zinc-800 dark:text-zinc-100">RDHS</span>
+                  <p-tag
+                    [value]="approvalBadge(wo.rdhsApproval, wo.rdhsApprovalComment).label"
+                    [severity]="approvalBadge(wo.rdhsApproval, wo.rdhsApprovalComment).severity"
+                    styleClass="text-[9px]"
+                  />
+                </div>
+                @if (wo.rdhsApprovalComment) {
+                  <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">
+                    {{ wo.rdhsApprovalComment }}
+                  </p>
+                }
+              </div>
+
+              <div
+                class="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 space-y-1.5"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-zinc-800 dark:text-zinc-100">PDHD</span>
+                  <p-tag
+                    [value]="approvalBadge(wo.pdhsApproval, wo.pdhsApprovalComment).label"
+                    [severity]="approvalBadge(wo.pdhsApproval, wo.pdhsApprovalComment).severity"
+                    styleClass="text-[9px]"
+                  />
+                </div>
+                @if (wo.pdhsApprovalComment) {
+                  <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">
+                    {{ wo.pdhsApprovalComment }}
+                  </p>
+                }
+              </div>
+            </div>
+          </div>
+        }
       </ng-container>
     </ng-container>
 
@@ -1384,11 +1701,11 @@
   </p-dialog>
 
   <!-- ═══════════════════════════════════════════════════════════════ -->
-  <!-- DIALOG: MS / RDHS / PDHD APPROVAL                               -->
+  <!-- DIALOG: REPAIR REQUEST APPROVAL (MS / RDHS / PDHS)              -->
   <!-- ═══════════════════════════════════════════════════════════════ -->
   <p-dialog
-    [header]="approvalStage + ' Approval'"
-    [(visible)]="showApprovalModal"
+    [header]="requestApprovalStage + ' Repair Request Approval'"
+    [(visible)]="showRequestApprovalModal"
     [modal]="true"
     [style]="{ width: '28rem' }"
     [breakpoints]="{ '640px': '95vw' }"
@@ -1397,18 +1714,146 @@
       <div
         class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/20 border border-sky-100 dark:border-sky-900/40 text-xs text-sky-700 dark:text-sky-300"
       >
-        <i class="pi pi-info-circle mr-1"></i> {{ approvalFlowHint() }}
+        <i class="pi pi-info-circle mr-1"></i> {{ requestApprovalHint() }}
       </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label
+          class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all"
+          [ngClass]="
+            requestApprovalApproved
+              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+              : 'border-zinc-200 dark:border-zinc-700'
+          "
+        >
+          <input
+            type="radio"
+            name="requestApprovalDecision"
+            [value]="true"
+            [(ngModel)]="requestApprovalApproved"
+            class="accent-emerald-600"
+          />
+          <span class="text-sm font-bold text-zinc-800 dark:text-zinc-100">Approve</span>
+        </label>
+        <label
+          class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all"
+          [ngClass]="
+            !requestApprovalApproved
+              ? 'border-red-500 bg-red-50 dark:bg-red-950/30'
+              : 'border-zinc-200 dark:border-zinc-700'
+          "
+        >
+          <input
+            type="radio"
+            name="requestApprovalDecision"
+            [value]="false"
+            [(ngModel)]="requestApprovalApproved"
+            class="accent-red-600"
+          />
+          <span class="text-sm font-bold text-zinc-800 dark:text-zinc-100">Reject</span>
+        </label>
+      </div>
+
       <div>
         <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1"
-          >Comment (Optional)</label
+          >Comment <span *ngIf="!requestApprovalApproved" class="text-red-500">*</span></label
+        >
+        <textarea
+          pTextarea
+          [(ngModel)]="requestApprovalComment"
+          rows="3"
+          class="w-full"
+          placeholder="Approval remarks (required when rejecting)..."
+        ></textarea>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end gap-2 w-full">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="showRequestApprovalModal = false"
+        />
+        <p-button
+          [label]="requestApprovalApproved ? 'Approve' : 'Reject'"
+          [icon]="requestApprovalApproved ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+          [severity]="requestApprovalApproved ? 'primary' : 'danger'"
+          (onClick)="submitRequestApproval()"
+        />
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- DIALOG: MS / RDHS / PDHD APPROVAL                               -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <p-dialog
+    [header]="approvalStage + ' Payment Approval'"
+    [(visible)]="showApprovalModal"
+    [modal]="true"
+    [style]="{ width: '28rem' }"
+    [breakpoints]="{ '640px': '95vw' }"
+  >
+    <div class="space-y-4">
+      <div
+        class="p-3 rounded-xl border text-xs"
+        [ngClass]="
+          approvalDecision
+            ? 'bg-sky-50 dark:bg-sky-950/20 border-sky-100 dark:border-sky-900/40 text-sky-700 dark:text-sky-300'
+            : 'bg-red-50 dark:bg-red-950/20 border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-300'
+        "
+      >
+        <i class="pi pi-info-circle mr-1"></i> {{ approvalFlowHint() }}
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label
+          class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all"
+          [ngClass]="
+            approvalDecision
+              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+              : 'border-zinc-200 dark:border-zinc-700'
+          "
+        >
+          <input
+            type="radio"
+            name="paymentApprovalDecision"
+            [value]="true"
+            [(ngModel)]="approvalDecision"
+            class="accent-emerald-600"
+          />
+          <span class="text-sm font-bold text-zinc-800 dark:text-zinc-100">Approve</span>
+        </label>
+        <label
+          class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all"
+          [ngClass]="
+            !approvalDecision
+              ? 'border-red-500 bg-red-50 dark:bg-red-950/30'
+              : 'border-zinc-200 dark:border-zinc-700'
+          "
+        >
+          <input
+            type="radio"
+            name="paymentApprovalDecision"
+            [value]="false"
+            [(ngModel)]="approvalDecision"
+            class="accent-red-600"
+          />
+          <span class="text-sm font-bold text-zinc-800 dark:text-zinc-100">Reject</span>
+        </label>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1"
+          >Comment <span *ngIf="!approvalDecision" class="text-red-500">*</span></label
         >
         <textarea
           pTextarea
           [(ngModel)]="postComment"
           rows="3"
           class="w-full"
-          placeholder="Approval remarks..."
+          placeholder="Approval remarks (required when rejecting)..."
         ></textarea>
       </div>
     </div>
@@ -1420,7 +1865,12 @@
           [outlined]="true"
           (onClick)="showApprovalModal = false"
         />
-        <p-button label="Approve" icon="pi pi-check-circle" (onClick)="submitApproval()" />
+        <p-button
+          [label]="approvalDecision ? 'Approve' : 'Reject'"
+          [icon]="approvalDecision ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+          [severity]="approvalDecision ? 'primary' : 'danger'"
+          (onClick)="submitApproval()"
+        />
       </div>
     </ng-template>
   </p-dialog>

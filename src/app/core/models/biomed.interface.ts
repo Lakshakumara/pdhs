@@ -122,6 +122,7 @@ export interface Equipment {
   name: string;
   description: string;
   category: EquipmentCategory;
+  type?: string | null;
   manufacturer: string;
   countryOfOrigin: string;
   supplierId?: string | null;
@@ -198,8 +199,11 @@ export interface WorkOrder {
   // Post-repair chain comments (feedback → payment → MS → RDHS → PDHD)
   feedbackComment?: string;
   paymentComment?: string;
+  msApproval?: boolean;
   msApprovalComment?: string;
+  rdhsApproval?: boolean;
   rdhsApprovalComment?: string;
+  pdhsApproval?: boolean;
   pdhsApprovalComment?: string;
 }
 
@@ -208,7 +212,16 @@ export interface WorkOrder {
 export interface WorkOrderChainResult {
   workOrderId: string;
   status: string;
+  approved?: boolean;
   updated?: WorkOrder;
+}
+
+// Response shape of PUT /api/repair-requests/:id/approve
+export interface RepairRequestApprovalResult {
+  repairRequestId: string;
+  stage: 'MS' | 'RDHS' | 'PDHS';
+  approved: boolean;
+  updated?: RepairRequest;
 }
 
 // Mirrors the VendorRepair Prisma model — one-to-one with WorkOrder.
@@ -256,6 +269,13 @@ export interface RepairRequest {
   submissionDate: string;
   institutionId: string;
   institutionName: string;
+  // Three-level repair request approval chain: MS → RDHS → PDHS
+  msApproval?: boolean;
+  msApprovalComment?: string | null;
+  rdhsApproval?: boolean;
+  rdhsApprovalComment?: string | null;
+  pdhsApproval?: boolean;
+  pdhsApprovalComment?: string | null;
   workOrder?: WorkOrder;
   equipment?: Equipment;
 }

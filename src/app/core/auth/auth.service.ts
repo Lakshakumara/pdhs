@@ -44,6 +44,8 @@ export class AuthService {
   /** Admin's real token, stashed here while a "View As" session runs. */
   private readonly BACKUP_TOKEN_KEY = 'auth_token_backup';
   private readonly IMPERSONATION_KEY = 'impersonation_meta';
+  /** Set when login was done with "keep me signed in" (localStorage vs sessionStorage). */
+  private readonly REMEMBER_KEY = 'auth_remember';
 
   /** Reactive flag — true once a token exists AND has not expired. */
   readonly isLoggedIn = signal<boolean>(this.hasValidToken());
@@ -73,11 +75,11 @@ export class AuthService {
   // LOGIN / LOGOUT
   // ───────────────────────────────────────────────────────────────────────
 
-  login(username: string, password: string): Observable<LoginResponse> {
+  login(username: string, password: string, rememberMe = false): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.baseUrl}/login`, { username, password }).pipe(
       tap((response) => {
         if (response.token && response.user) {
-          localStorage.setItem(this.TOKEN_KEY, response.token);
+          this.storeToken(response.token, rememberMe);
           this.isLoggedIn.set(true);
           this.applySession(response.user);
         }
@@ -86,6 +88,16 @@ export class AuthService {
         return throwError(() => error);
       }),
     );
+  }
+
+  /** Request a password-reset email (always resolves — anti-enumeration). */
+  forgotPassword(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/forgot-password`, { email });
+  }
+
+  /** Complete a self-service reset with the emailed token. */
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/reset-password`, { token, newPassword });
   }
 
   /**
@@ -121,12 +133,17 @@ export class AuthService {
         if (!res.token || !res.user) return;
 
         // Stash the REAL session first — nothing else may overwrite it.
+        // Prefer whichever store currently holds the admin token.
         const adminToken = this.getToken();
         if (adminToken) {
           localStorage.setItem(this.BACKUP_TOKEN_KEY, adminToken);
+          sessionStorage.removeItem(this.BACKUP_TOKEN_KEY);
         }
 
+        // Impersonation is always short-lived — force localStorage so a
+        // hard refresh mid-"View As" still finds the token.
         localStorage.setItem(this.TOKEN_KEY, res.token);
+        sessionStorage.removeItem(this.TOKEN_KEY);
         this.isLoggedIn.set(true);
 
         const firstRole = res.user.roles?.[0];
@@ -175,7 +192,14 @@ export class AuthService {
     this.restoreSession$ = null;
 
     if (backupToken) {
-      localStorage.setItem(this.TOKEN_KEY, backupToken);
+      // Restore the admin token to the store it came from (remember-me).
+      sessionStorage.removeItem(this.TOKEN_KEY);
+      localStorage.removeItem(this.TOKEN_KEY);
+      if (this.isRemembered()) {
+        localStorage.setItem(this.TOKEN_KEY, backupToken);
+      } else {
+        sessionStorage.setItem(this.TOKEN_KEY, backupToken);
+      }
       localStorage.removeItem(this.BACKUP_TOKEN_KEY);
       this.isLoggedIn.set(true);
       // Drop the TARGET user's session so ensureSession() doesn't
@@ -224,8 +248,34 @@ export class AuthService {
   // TOKEN ACCESS
   // ───────────────────────────────────────────────────────────────────────
 
+  /**
+   * Reads the session token from whichever storage remember-me chose:
+   * localStorage (survives browser restart) or sessionStorage (cleared
+   * when the browser closes). Falls back to localStorage for tokens
+   * written before this split existed.
+   */
   getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    return localStorage.getItem(this.TOKEN_KEY) ?? sessionStorage.getItem(this.TOKEN_KEY);
+  }
+
+  /** Writes the token to the store remember-me selected. */
+  private storeToken(token: string, rememberMe: boolean): void {
+    // Always clear both first so we never leave a stale copy behind.
+    localStorage.removeItem(this.TOKEN_KEY);
+    sessionStorage.removeItem(this.TOKEN_KEY);
+
+    if (rememberMe) {
+      localStorage.setItem(this.TOKEN_KEY, token);
+      localStorage.setItem(this.REMEMBER_KEY, '1');
+    } else {
+      sessionStorage.setItem(this.TOKEN_KEY, token);
+      localStorage.removeItem(this.REMEMBER_KEY);
+    }
+  }
+
+  /** True when the active session was created with "keep me signed in". */
+  private isRemembered(): boolean {
+    return localStorage.getItem(this.REMEMBER_KEY) === '1';
   }
 
   hasToken(): boolean {
@@ -365,7 +415,10 @@ export class AuthService {
 
   private clearAuthState() {
     localStorage.removeItem(this.TOKEN_KEY);
+    sessionStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.REMEMBER_KEY);
     localStorage.removeItem(this.BACKUP_TOKEN_KEY);
+    sessionStorage.removeItem(this.BACKUP_TOKEN_KEY);
     localStorage.removeItem(this.IMPERSONATION_KEY);
     this.isLoggedIn.set(false);
     this.isImpersonating.set(false);

@@ -67,6 +67,8 @@ export class EquipmentComponent implements OnInit {
   readonly Permission = Permission;
   readonly institutions = signal<Institution[]>([]);
   readonly suppliers = signal<Supplier[]>([]);
+  readonly equipmentTypes = signal<string[]>([]);
+  readonly equipmentTypeSuggestions = signal<string[]>([]);
 
   // Filter properties bound to the table's header filter row
   public searchTerm = '';
@@ -115,6 +117,7 @@ export class EquipmentComponent implements OnInit {
   public newEqName = '';
   public newEqDesc = '';
   public newEqCat: EquipmentCategory = 'General Medical';
+  public newEqType = '';
   public newEqMan = '';
   public newEqCountry = '';
   // supplierId bound to the form dropdown; newEqSupplier kept for display/fallback
@@ -177,6 +180,24 @@ export class EquipmentComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSuppliers();
+    this.loadEquipmentTypes();
+  }
+
+  loadEquipmentTypes() {
+    this.queryService.getEquipmentTypes().subscribe((types) => {
+      this.equipmentTypes.set(types);
+      this.equipmentTypeSuggestions.set(types);
+    });
+  }
+
+  public filterEquipmentTypes(event: { query: string }) {
+    const q = event.query?.trim().toLowerCase() ?? '';
+    const list = this.equipmentTypes();
+    if (!q) {
+      this.equipmentTypeSuggestions.set([...list]);
+      return;
+    }
+    this.equipmentTypeSuggestions.set(list.filter((t) => t.toLowerCase().includes(q)));
   }
 
   loadSuppliers() {
@@ -309,6 +330,7 @@ export class EquipmentComponent implements OnInit {
     this.showAddModal = true;
     this.partsBuffer = [];
     this.resetAddForm();
+    this.loadEquipmentTypes();
   }
 
   public closeAddModal() {
@@ -373,6 +395,7 @@ export class EquipmentComponent implements OnInit {
       name: this.newEqName,
       description: this.newEqDesc,
       category: this.newEqCat,
+      type: this.newEqType.trim() || null,
       manufacturer: this.newEqMan,
       countryOfOrigin: this.newEqCountry,
       supplierId: this.selectedFormSupplierId ?? undefined,
@@ -417,6 +440,7 @@ export class EquipmentComponent implements OnInit {
       this.upsertService.updateEquipment(eq).subscribe({
         next: (result) => {
           this.getEquipment();
+          this.loadEquipmentTypes();
           this.showAddModal = false;
           this.isEditMode = false;
           this.editingEquipmentId = null;
@@ -428,6 +452,7 @@ export class EquipmentComponent implements OnInit {
       this.upsertService.upsertEquipment(eqData).subscribe({
         next: (result) => {
           this.getEquipment();
+          this.loadEquipmentTypes();
           this.showAddModal = false;
           this.notify.success('Equipment saved', result.name);
         },
@@ -441,6 +466,7 @@ export class EquipmentComponent implements OnInit {
     this.newEqName = '';
     this.newEqDesc = '';
     this.newEqCat = 'General Medical';
+    this.newEqType = '';
     this.newEqMan = '';
     this.newEqCountry = '';
     this.selectedFormSupplierId = null;
@@ -480,6 +506,7 @@ export class EquipmentComponent implements OnInit {
     this.newEqName = eq.name;
     this.newEqDesc = eq.description ?? '';
     this.newEqCat = eq.category;
+    this.newEqType = eq.type ?? '';
     this.newEqMan = eq.manufacturer ?? '';
     this.newEqCountry = eq.countryOfOrigin ?? '';
     this.selectedFormSupplierId = eq.supplierId ?? null;
@@ -548,6 +575,7 @@ export class EquipmentComponent implements OnInit {
     }
 
     this.showAddModal = true;
+    this.loadEquipmentTypes();
   }
 
   public disposeEquipment(eq: Equipment) {

@@ -9,6 +9,13 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const notify = inject(NotificationService);
   const authService = inject(AuthService);
 
+  // Login / password-reset failures are shown inline on the auth pages —
+  // a global toast on top of the form banner would be double noise.
+  const isAuthFormEndpoint =
+    req.url.includes('/auth/login') ||
+    req.url.includes('/auth/forgot-password') ||
+    req.url.includes('/auth/reset-password');
+
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       // A 401 while "View As" is running means the 15-minute
@@ -16,6 +23,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       // instead of stranding the user on a dead token.
       if (error.status === 401 && authService.isImpersonating()) {
         authService.handleImpersonationExpiry();
+        return throwError(() => error);
+      }
+
+      if (isAuthFormEndpoint) {
         return throwError(() => error);
       }
 

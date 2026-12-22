@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
+import { Permission } from './core/constants/permissions';
 import { authGuard } from './core/guards/auth.guard';
+import { adminGuard, permissionGuard } from './core/guards/permission.guard';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -12,6 +14,20 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./auth/forgot-password/forgot-password.component').then(
+        (m) => m.ForgotPasswordComponent,
+      ),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./auth/reset-password/reset-password.component').then(
+        (m) => m.ResetPasswordComponent,
+      ),
   },
 
   // ─────────────────────────────────────────────────────────────────────
@@ -32,6 +48,13 @@ export const routes: Routes = [
       // Default landing page once inside the shell
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
 
+      // ───────────────────────────────────────────────────────────────
+      // Route guards below mirror the sidebar's *appHasPermission /
+      // hasAccess('admin') checks so a typed URL can't bypass them.
+      // They run after authGuard (parent), so the session + permission
+      // list is already loaded. Backend PermissionGuard still fails
+      // closed — these are defense-in-depth, not the source of truth.
+      // ───────────────────────────────────────────────────────────────
       {
         path: 'dashboard',
         loadComponent: () =>
@@ -39,31 +62,37 @@ export const routes: Routes = [
       },
       {
         path: 'institute',
+        canActivate: [permissionGuard(Permission.INSTITUTE_VIEW)],
         loadComponent: () =>
           import('./features/institute/institute.component').then((m) => m.InstituteComponent),
       },
       {
         path: 'inventory',
+        canActivate: [permissionGuard(Permission.INVENTORY_VIEW)],
         loadComponent: () =>
           import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
       },
       {
         path: 'equipment',
+        canActivate: [permissionGuard(Permission.EQUIPMENT_VIEW)],
         loadComponent: () =>
           import('./features/equipment/equipment.component').then((m) => m.EquipmentComponent),
       },
       {
         path: 'repairs',
+        canActivate: [permissionGuard(Permission.REPAIR_REQUEST_VIEW)],
         loadComponent: () =>
           import('./features/repairs/repairs.component').then((m) => m.RepairsComponent),
       },
       {
         path: 'supplier',
+        canActivate: [permissionGuard([Permission.SUPPLIER_VIEW, Permission.PROCUREMENT_VIEW])],
         loadComponent: () =>
           import('./features/supplier/supplier.component').then((m) => m.SupplierComponent),
       },
       {
         path: 'procurement',
+        canActivate: [permissionGuard(Permission.PROCUREMENT_VIEW)],
         loadComponent: () =>
           import('./features/procurement/procurement.component').then(
             (m) => m.ProcurementComponent,
@@ -71,27 +100,27 @@ export const routes: Routes = [
       },
       {
         path: 'audit',
+        canActivate: [permissionGuard(Permission.AUDIT_VIEW)],
         loadComponent: () =>
           import('./features/audit/audit.component').then((m) => m.AuditComponent),
       },
       {
         path: 'usermanagement',
+        canActivate: [permissionGuard(Permission.USER_VIEW)],
         loadComponent: () =>
           import('./features/users/users.component').then((m) => m.UsersComponent),
       },
       {
         path: 'admin',
+        canActivate: [adminGuard],
         loadComponent: () =>
           import('./features/admin/admin.component').then((m) => m.AdminComponent),
       },
       {
         path: 'admin/users',
+        canActivate: [permissionGuard(Permission.USER_UPDATE)],
         loadComponent: () =>
           import('./features/users/users.component').then((m) => m.UsersComponent),
-      },
-      {
-        path: 'test',
-        loadComponent: () => import('./features/test/test.component').then((m) => m.Test),
       },
     ],
   },

@@ -95,6 +95,14 @@ export class QueryService {
     return this.http.get<PagedResult<Equipment>>(`${this.baseUrl}/equipment`, { params });
   }
 
+  getEquipmentTypes(search?: string) {
+    let params = new HttpParams();
+    if (search && search.trim()) {
+      params = params.set('search', search.trim());
+    }
+    return this.http.get<string[]>(`${this.baseUrl}/equipment/types`, { params });
+  }
+
   getRepairRequest(
     page: number,
     size: number,

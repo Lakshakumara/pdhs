@@ -40,33 +40,29 @@ import { DividerModule } from 'primeng/divider';
 import { equalsIgnoreCase } from '../../core/utils/helper';
 import { Permission } from '../../core/constants/permissions';
 // ─────────────────────────────────────────────────────────────────────
-// Internal track timeline — repair phase, then the post-repair chain:
-// feedback → payment → MS → RDHS → PDHD (auto-close)
-// Vendor track timeline — company does the repair phase, then the
-// same post-repair chain
+// Two-phase work order timeline:
+//   Phase 1 (Repair):  6 steps — internal OR vendor/company track
+//   Phase 2 (Payment): 6 steps — review → payment → MS/RDHS/PDHD → close
 // ─────────────────────────────────────────────────────────────────────
-const INTERNAL_STEPS: WorkOrderStatus[] = [
+const INTERNAL_REPAIR_STEPS: WorkOrderStatus[] = [
   'SUBMITTED',
   'ACKNOWLEDGED',
   'DIAGNOSED',
   'AWAITING_PARTS',
   'IN_REPAIR',
   'COMPLETED',
-  'AWAITING_FEEDBACK',
-  'PAYMENT_PENDING',
-  'MS_APPROVAL',
-  'RDHS_APPROVAL',
-  'PDHS_APPROVAL',
-  'VERIFIED_CLOSED',
 ];
 
-const VENDOR_STEPS: WorkOrderStatus[] = [
+const VENDOR_REPAIR_STEPS: WorkOrderStatus[] = [
   'SUBMITTED',
   'ACKNOWLEDGED',
   'DIAGNOSED',
   'ESCALATED_TO_VENDOR',
   'VENDOR_IN_PROGRESS',
   'VENDOR_COMPLETED',
+];
+
+const PAYMENT_CLOSURE_STEPS: WorkOrderStatus[] = [
   'AWAITING_FEEDBACK',
   'PAYMENT_PENDING',
   'MS_APPROVAL',
@@ -97,8 +93,12 @@ const STEP_LABELS: Record<string, string> = {
 // (COMPLETED/VENDOR_COMPLETED = legacy records from before the chain)
 const REVIEWABLE_STATUSES = ['AWAITING_FEEDBACK', 'COMPLETED', 'VENDOR_COMPLETED'];
 
+function repairStepsForTrack(track?: string): WorkOrderStatus[] {
+  return track === 'VENDOR' ? VENDOR_REPAIR_STEPS : INTERNAL_REPAIR_STEPS;
+}
+
 function stepsForTrack(track?: string): WorkOrderStatus[] {
-  return track === 'VENDOR' ? VENDOR_STEPS : INTERNAL_STEPS;
+  return [...repairStepsForTrack(track), ...PAYMENT_CLOSURE_STEPS];
 }
 
 @Component({
@@ -181,10 +181,33 @@ export class RepairsComponent implements OnInit {
     { label: 'Awaiting PDHD Approval', value: 'PDHS_APPROVAL' },
   ];
 
-  public readonly internalSteps = INTERNAL_STEPS;
+  public readonly paymentSteps: WorkOrderStatus[] = PAYMENT_CLOSURE_STEPS;
+
+  public repairStepsForTrack(track?: string): WorkOrderStatus[] {
+    return repairStepsForTrack(track);
+  }
 
   public stepsForTrack(track?: string): WorkOrderStatus[] {
     return stepsForTrack(track);
+  }
+
+  public isCurrentStep(step: WorkOrderStatus, current: WorkOrderStatus): boolean {
+    return equalsIgnoreCase(step, current);
+  }
+
+  public phaseStatus(
+    phase: 'repair' | 'payment',
+    wo: WorkOrder,
+  ): { label: string; severity: 'success' | 'info' | 'secondary' } {
+    const steps = stepsForTrack(wo.repairTrack);
+    const curIdx = steps.findIndex((s) => equalsIgnoreCase(s, wo.status));
+    if (phase === 'repair') {
+      if (curIdx >= 5) return { label: 'Completed', severity: 'success' };
+      return { label: 'In Progress', severity: 'info' };
+    }
+    if (curIdx === steps.length - 1) return { label: 'Completed', severity: 'success' };
+    if (curIdx >= 6) return { label: 'In Progress', severity: 'info' };
+    return { label: 'Pending Repair', severity: 'secondary' };
   }
 
   // ── Modal visibility ────────────────────────────────────────────────
@@ -201,6 +224,13 @@ export class RepairsComponent implements OnInit {
   public feedbackComment = '';
   public postComment = '';
   public approvalStage: 'MS' | 'RDHS' | 'PDHS' = 'MS';
+  public approvalDecision = true;
+
+  // ── Repair request 3-level approval dialog (MS → RDHS → PDHS) ──────
+  public showRequestApprovalModal = false;
+  public requestApprovalStage: 'MS' | 'RDHS' | 'PDHS' = 'MS';
+  public requestApprovalApproved = true;
+  public requestApprovalComment = '';
 
   // ── Selected state ──────────────────────────────────────────────────
   readonly selectedReq = signal<RepairRequest | null>(null);
@@ -691,6 +721,96 @@ export class RepairsComponent implements OnInit {
     });
   }
 
+  // ── Approval helpers (shared by repair request & payment approvals) ─
+  public approvalBadge(
+    approved?: boolean,
+    comment?: string | null,
+  ): { label: string; severity: 'success' | 'danger' | 'secondary' } {
+    if (approved) return { label: 'Approved', severity: 'success' };
+    if (comment) return { label: 'Rejected', severity: 'danger' };
+    return { label: 'Pending', severity: 'secondary' };
+  }
+
+  public canApproveRequestStage(req: RepairRequest | null, stage: 'MS' | 'RDHS' | 'PDHS'): boolean {
+    if (!req) return false;
+    switch (stage) {
+      case 'MS':
+        return !req.rdhsApproval;
+      case 'RDHS':
+        return !!req.msApproval && !req.pdhsApproval;
+      case 'PDHS':
+        return !!req.rdhsApproval;
+    }
+  }
+
+  public openRequestApprovalModal(stage: 'MS' | 'RDHS' | 'PDHS') {
+    const req = this.selectedReq();
+    this.requestApprovalStage = stage;
+    this.requestApprovalApproved = true;
+    this.requestApprovalComment =
+      stage === 'MS'
+        ? (req?.msApprovalComment ?? '')
+        : stage === 'RDHS'
+          ? (req?.rdhsApprovalComment ?? '')
+          : (req?.pdhsApprovalComment ?? '');
+    this.showRequestApprovalModal = true;
+  }
+
+  public requestApprovalHint(): string {
+    switch (this.requestApprovalStage) {
+      case 'MS':
+        return 'Hospital MS review. Once approved, moves to RDHS approval.';
+      case 'RDHS':
+        return 'District RDHS review. Once approved, moves to PDHS approval.';
+      default:
+        return 'Final Provincial (PDHS) repair request approval.';
+    }
+  }
+
+  public submitRequestApproval() {
+    const req = this.selectedReq();
+    if (!req) return;
+    if (!this.requestApprovalApproved && !this.requestApprovalComment.trim()) {
+      this.notify.error('Please enter a reason when rejecting.', '');
+      return;
+    }
+    this.upsertService
+      .approveRepairRequest(
+        req.id,
+        this.requestApprovalStage,
+        this.requestApprovalApproved,
+        this.requestApprovalComment.trim() || undefined,
+      )
+      .subscribe({
+        next: (result) => {
+          this.notify.success(
+            `${this.requestApprovalStage} ${this.requestApprovalApproved ? 'approved' : 'rejected'} request`,
+            req.id,
+          );
+          this.showRequestApprovalModal = false;
+          this.selectedReq.set({
+            ...req,
+            ...(result.updated ?? {}),
+          });
+          this.onFilterChange();
+        },
+        error: () => {},
+      });
+  }
+
+  public showPaymentApprovalCard(wo?: WorkOrder | null): boolean {
+    if (!wo) return false;
+    return (
+      ['MS_APPROVAL', 'RDHS_APPROVAL', 'PDHS_APPROVAL', 'VERIFIED_CLOSED'].includes(wo.status) ||
+      !!wo.msApproval ||
+      !!wo.msApprovalComment ||
+      !!wo.rdhsApproval ||
+      !!wo.rdhsApprovalComment ||
+      !!wo.pdhsApproval ||
+      !!wo.pdhsApprovalComment
+    );
+  }
+
   // ── Post-repair chain (feedback → payment → MS → RDHS → PDHD) ──────
   public canReviewFeedback(wo?: WorkOrder | null): boolean {
     return !!wo && REVIEWABLE_STATUSES.includes(wo.status);
@@ -765,11 +885,15 @@ export class RepairsComponent implements OnInit {
 
   public openApprovalModal(stage: 'MS' | 'RDHS' | 'PDHS') {
     this.approvalStage = stage;
+    this.approvalDecision = true;
     this.postComment = '';
     this.showApprovalModal = true;
   }
 
   public approvalFlowHint(): string {
+    if (!this.approvalDecision) {
+      return `Rejecting keeps the work order at ${this.approvalStage}_APPROVAL until resolved.`;
+    }
     switch (this.approvalStage) {
       case 'MS':
         return 'Next: RDHS approval.';
@@ -783,15 +907,28 @@ export class RepairsComponent implements OnInit {
   public submitApproval() {
     const wo = this.selectedReq()?.workOrder;
     if (!wo) return;
+    if (!this.approvalDecision && !this.postComment.trim()) {
+      this.notify.error('Please enter a reason when rejecting.', '');
+      return;
+    }
     this.upsertService
-      .approveRepairStage(wo.id, this.approvalStage, this.postComment.trim() || undefined)
+      .approveRepairStage(
+        wo.id,
+        this.approvalStage,
+        this.postComment.trim() || undefined,
+        this.approvalDecision,
+      )
       .subscribe({
         next: (result) => {
           this.notify.success(
-            `${this.approvalStage} approval recorded`,
-            result.status === 'VERIFIED_CLOSED'
-              ? 'Work order verified & closed'
-              : 'Next approval pending',
+            this.approvalDecision
+              ? `${this.approvalStage} approval recorded`
+              : `${this.approvalStage} approval rejected`,
+            !this.approvalDecision
+              ? `Work order remains at ${this.approvalStage} approval`
+              : result.status === 'VERIFIED_CLOSED'
+                ? 'Work order verified & closed'
+                : 'Next approval pending',
           );
           this.showApprovalModal = false;
           this.applyChainResult(result);

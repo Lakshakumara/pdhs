@@ -63,11 +63,17 @@ export class QueryService {
     return this.getInstitute(page, size, search, districtId, type);
   }
 
-  /** Stations of an institute (scope-filtered by the backend). */
-  getStations(institutionId?: string, page = 1, size = 200) {
+  /** Stations (scope-filtered by the backend; scope = own institute for INSTITUTE roles). */
+  getStations(institutionId?: string, page = 1, size = 200, search?: string, active?: boolean) {
     let params = new HttpParams().set('page', page).set('size', size);
     if (institutionId && institutionId.trim()) {
       params = params.set('institutionId', institutionId.trim());
+    }
+    if (search && search.trim()) {
+      params = params.set('search', search.trim());
+    }
+    if (active !== undefined) {
+      params = params.set('active', active);
     }
     return this.http.get<PagedResult<Station>>(`${this.baseUrl}/stations`, { params });
   }

@@ -304,7 +304,11 @@ export class UpsertService {
   }
 
   // ── Stations (sub-locations inside an institute) ─────────────────
-  createStation(payload: { institutionId?: string; name: string }): Observable<Station> {
+  createStation(payload: {
+    institutionId?: string;
+    name: string;
+    active?: boolean;
+  }): Observable<Station> {
     return this.http.post<Station>(`${this.baseUrl}/stations`, payload).pipe(
       tap((station) => {
         this.notify.success('Station added', `Station "${station.name}" created`);

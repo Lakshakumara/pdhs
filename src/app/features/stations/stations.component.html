@@ -1,0 +1,283 @@
+<div class="space-y-6">
+  <!-- Page Header -->
+  <div
+    class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4"
+  >
+    <div>
+      <h2 class="text-xl font-bold text-zinc-900 dark:text-zinc-50">Stations</h2>
+      <p class="text-xs text-zinc-500">
+        Sub-locations where equipment is installed — Ward 1, OPD, Skin Clinic, Theater, …
+      </p>
+    </div>
+    <button
+      *appHasPermission="permission.STATION_CREATE"
+      (click)="openCreate()"
+      class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-2 cursor-pointer"
+    >
+      <i class="pi pi-plus text-xs"></i> Add Station
+    </button>
+  </div>
+
+  <!-- Search & Filters Bar -->
+  <div
+    class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-4"
+  >
+    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+      <div class="relative flex-1 max-w-md">
+        <input
+          pInputText
+          type="text"
+          placeholder="Filter by station name..."
+          [value]="searchTerm()"
+          (input)="onSearchInput($any($event.target).value)"
+          class="w-full !pl-3.5 !pr-10 !py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:bg-white dark:focus:bg-zinc-900 transition"
+        />
+        @if (searchTerm()) {
+          <button
+            type="button"
+            (click)="onSearchInput('')"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-xs p-1 cursor-pointer"
+            title="Clear search"
+          >
+            <i class="pi pi-times"></i>
+          </button>
+        } @else {
+          <i
+            class="pi pi-search absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm pointer-events-none"
+          ></i>
+        }
+      </div>
+
+      @if (hasActiveFilters) {
+        <button
+          (click)="clearFilters()"
+          class="text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer self-start sm:self-auto"
+        >
+          <i class="pi pi-times text-xs"></i> Clear Filters
+        </button>
+      }
+    </div>
+
+    <!-- Status Filter Chips -->
+    <div class="pt-2 border-t border-zinc-100 dark:border-zinc-800">
+      <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-2"
+        >Filter by Status</span
+      >
+      <div class="flex flex-wrap gap-1.5">
+        <button
+          (click)="filterByActive(null)"
+          [class]="
+            selectedActive() === null
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+          "
+          class="text-xs px-2.5 py-1 rounded-lg font-medium transition cursor-pointer"
+        >
+          All
+        </button>
+        <button
+          (click)="filterByActive(true)"
+          [class]="
+            selectedActive() === true
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+          "
+          class="text-xs px-2.5 py-1 rounded-lg font-medium transition cursor-pointer"
+        >
+          Active
+        </button>
+        <button
+          (click)="filterByActive(false)"
+          [class]="
+            selectedActive() === false
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+          "
+          class="text-xs px-2.5 py-1 rounded-lg font-medium transition cursor-pointer"
+        >
+          Inactive
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stations Data Table -->
+  <div
+    class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden"
+  >
+    <p-table
+      [value]="stations()"
+      [lazy]="true"
+      [paginator]="true"
+      [rows]="rows"
+      [first]="first"
+      [totalRecords]="totalRecords()"
+      [loading]="isLoading()"
+      (onPageChange)="onPageChange($event)"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      styleClass="p-datatable-normal"
+    >
+      <ng-template pTemplate="header">
+        <tr
+          class="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300 text-left text-xs uppercase tracking-wider border-b border-zinc-200 dark:border-zinc-800"
+        >
+          <th class="p-4">Station</th>
+          <th class="p-4">Institute</th>
+          <th class="p-4">Equipment</th>
+          <th class="p-4">Status</th>
+          <th class="p-4 w-28 text-right">Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-st>
+        <tr
+          class="border-b border-zinc-100 dark:border-zinc-800/60 text-sm hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 transition"
+        >
+          <td class="p-4">
+            <span class="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100">
+              <i class="pi pi-map-marker text-sky-500"></i>
+              {{ st.name }}
+            </span>
+          </td>
+          <td class="p-4 text-zinc-600 dark:text-zinc-400">
+            {{ st.institution?.name || '-' }}
+          </td>
+          <td class="p-4 text-zinc-600 dark:text-zinc-400">
+            {{ st._count?.equipment ?? 0 }}
+          </td>
+          <td class="p-4">
+            @if (st.active) {
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+              </span>
+            } @else {
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-200 dark:border-zinc-700"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> Inactive
+              </span>
+            }
+          </td>
+          <td class="p-4 text-right">
+            <div class="flex items-center justify-end gap-1">
+              <button
+                *appHasPermission="permission.STATION_UPDATE"
+                (click)="openEdit(st)"
+                title="Edit Station"
+                class="text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 p-2 rounded-lg transition cursor-pointer"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                *appHasPermission="permission.STATION_DELETE"
+                (click)="deleteStation(st)"
+                title="Remove Station"
+                class="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 p-2 rounded-lg transition cursor-pointer"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="5" class="p-8 text-center text-zinc-400 text-sm">
+            No stations found matching the criteria.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- Add / Edit Station Dialog -->
+<p-dialog
+  [header]="isNewMode() ? 'Add New Station' : 'Modify Station'"
+  [(visible)]="isDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '440px' }"
+  [contentStyle]="{ padding: '0.75rem 1.25rem' }"
+  [pt]="{ header: { style: { padding: '0.75rem 1.25rem' } } }"
+  styleClass="dark:bg-zinc-900 dark:text-zinc-100 border dark:border-zinc-800 rounded-2xl shadow-xl"
+>
+  <div class="flex flex-col gap-3.5 mt-1">
+    <!-- Institute picker: only PDHS/RDHS need it, and only when creating -->
+    @if (isProvinceScope()) {
+      @if (isNewMode()) {
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400">Institute *</label>
+          <p-select
+            [options]="institutions()"
+            [ngModel]="dialogInstitutionId()"
+            (ngModelChange)="dialogInstitutionId.set($event)"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Select an institute"
+            [showClear]="true"
+            styleClass="w-full"
+          >
+          </p-select>
+        </div>
+      } @else {
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400">Institute</label>
+          <span class="text-sm text-zinc-700 dark:text-zinc-300">
+            {{ editingInstitutionName() || '-' }}
+          </span>
+        </div>
+      }
+    }
+
+    <div class="flex flex-col gap-1">
+      <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400">Station Name *</label>
+      <input
+        pInputText
+        [ngModel]="dialogName()"
+        (ngModelChange)="dialogName.set($event)"
+        (keyup.enter)="canSave && save()"
+        placeholder="e.g. Ward 1, OPD, Skin Clinic, Theater, Admin Office"
+        class="w-full text-sm"
+      />
+      @if (dialogName().length > 0 && dialogName().trim().length < 2) {
+        <small class="text-red-500 text-xs">Station name must be at least 2 characters.</small>
+      }
+    </div>
+
+    <div class="flex items-center gap-2 pt-1">
+      <input
+        type="checkbox"
+        id="stationActive"
+        [ngModel]="dialogActive()"
+        (ngModelChange)="dialogActive.set($event)"
+        class="rounded text-emerald-600 focus:ring-emerald-500"
+      />
+      <label for="stationActive" class="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+        Station is Active
+      </label>
+    </div>
+
+    <div class="flex justify-end gap-2 border-t border-zinc-100 dark:border-zinc-800 pt-3 mt-1">
+      <button
+        type="button"
+        (click)="isDialogVisible.set(false)"
+        class="px-4 py-2 text-sm border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition font-medium cursor-pointer"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        [disabled]="!canSave"
+        (click)="save()"
+        class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition font-medium shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Save Changes
+      </button>
+    </div>
+  </div>
+</p-dialog>

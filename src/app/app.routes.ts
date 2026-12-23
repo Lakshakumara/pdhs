@@ -67,6 +67,12 @@ export const routes: Routes = [
           import('./features/institute/institute.component').then((m) => m.InstituteComponent),
       },
       {
+        path: 'stations',
+        canActivate: [permissionGuard(Permission.STATION_VIEW)],
+        loadComponent: () =>
+          import('./features/stations/stations.component').then((m) => m.StationsComponent),
+      },
+      {
         path: 'inventory',
         canActivate: [permissionGuard(Permission.INVENTORY_VIEW)],
         loadComponent: () =>

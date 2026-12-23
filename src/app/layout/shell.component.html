@@ -88,6 +88,18 @@
         </a>
 
         <a
+          *appHasPermission="permission.STATION_VIEW"
+          routerLink="/stations"
+          routerLinkActive="bg-emerald-500 text-white dark:bg-emerald-600 dark:text-white"
+          class="flex items-center gap-3 px-3.5 py-3 rounded-xl transition-all duration-150 hover:bg-zinc-100 dark:hover:bg-zinc-800 group"
+          [title]="'Stations'"
+          [class.justify-center]="isSidebarCollapsed"
+        >
+          <i class="pi pi-map-marker text-lg group-hover:scale-110 transition-transform"></i>
+          <span *ngIf="!isSidebarCollapsed" class="text-sm font-medium">Stations</span>
+        </a>
+
+        <a
           *appHasPermission="permission.EQUIPMENT_VIEW"
           routerLink="/equipment"
           routerLinkActive="bg-emerald-500 text-white dark:bg-emerald-600 dark:text-white"

@@ -9,6 +9,7 @@ import {
   RepairPriority,
   RepairRequest,
   RepairRequestApprovalResult,
+  Station,
   Supplier,
   VendorCompletedDto,
   WorkOrder,
@@ -80,8 +81,9 @@ export class UpsertService {
     toEntity: 'RDHS' | 'Institution',
     quantity: number,
     destName: string,
+    stationId: string,
   ): Observable<EquipmentAssignment> {
-    const body = { toInstitutionId, toEntity, quantity };
+    const body = { toInstitutionId, toEntity, quantity, stationId };
     return this.http
       .post<EquipmentAssignment>(`${this.baseUrl}/equipment/${eqId}/assign`, body)
       .pipe(
@@ -94,6 +96,13 @@ export class UpsertService {
           );
         }),
       );
+  }
+
+  /** Set / change / clear the station (Ward 1, OPD, …) of assigned equipment. */
+  public setEquipmentStation(eqId: string, stationId: string | null): Observable<Equipment> {
+    return this.http.put<Equipment>(`${this.baseUrl}/equipment/${eqId}/station`, {
+      stationId,
+    });
   }
 
   // Repair Request Operations
@@ -290,6 +299,31 @@ export class UpsertService {
     return this.http.delete<Institution>(`${this.baseUrl}/institutions/${id}`).pipe(
       tap(() => {
         this.notify.success('Institution removed', 'Institution removed/deactivated successfully');
+      }),
+    );
+  }
+
+  // ── Stations (sub-locations inside an institute) ─────────────────
+  createStation(payload: { institutionId?: string; name: string }): Observable<Station> {
+    return this.http.post<Station>(`${this.baseUrl}/stations`, payload).pipe(
+      tap((station) => {
+        this.notify.success('Station added', `Station "${station.name}" created`);
+      }),
+    );
+  }
+
+  updateStation(id: string, payload: { name?: string; active?: boolean }): Observable<Station> {
+    return this.http.put<Station>(`${this.baseUrl}/stations/${id}`, payload).pipe(
+      tap((station) => {
+        this.notify.success('Station updated', `Station "${station.name}" updated`);
+      }),
+    );
+  }
+
+  deleteStation(id: string): Observable<Station> {
+    return this.http.delete<Station>(`${this.baseUrl}/stations/${id}`).pipe(
+      tap(() => {
+        this.notify.success('Station removed', 'Station removed/deactivated successfully');
       }),
     );
   }

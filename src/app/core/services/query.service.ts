@@ -7,6 +7,7 @@ import {
   InventoryItem,
   PagedResult,
   RepairRequest,
+  Station,
   WorkOrder,
   AuditLog,
   Supplier,
@@ -60,6 +61,15 @@ export class QueryService {
 
   getInstitutions(page: number, size: number, search?: string, districtId?: string, type?: string) {
     return this.getInstitute(page, size, search, districtId, type);
+  }
+
+  /** Stations of an institute (scope-filtered by the backend). */
+  getStations(institutionId?: string, page = 1, size = 200) {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (institutionId && institutionId.trim()) {
+      params = params.set('institutionId', institutionId.trim());
+    }
+    return this.http.get<PagedResult<Station>>(`${this.baseUrl}/stations`, { params });
   }
 
   getEquipment(

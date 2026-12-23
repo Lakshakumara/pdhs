@@ -194,6 +194,14 @@
           <td class="p-4 text-right">
             <div class="flex items-center justify-end gap-1">
               <button
+                *appHasPermission="permission.STATION_VIEW"
+                (click)="openStations(inst)"
+                title="Stations (Ward 1, OPD, Theater, …)"
+                class="text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 p-2 rounded-lg transition cursor-pointer"
+              >
+                <i class="pi pi-map-marker"></i>
+              </button>
+              <button
                 *appHasPermission="permission.INSTITUTE_UPDATE"
                 (click)="openEdit(inst)"
                 title="Edit Institution"
@@ -347,4 +355,121 @@
       </button>
     </div>
   </form>
+</p-dialog>
+
+<!-- Stations Dialog (sub-locations of one institution) -->
+<p-dialog
+  [header]="'Stations — ' + (stationsInstitute()?.name ?? '')"
+  [(visible)]="isStationsVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '520px' }"
+  [contentStyle]="{ padding: '0.75rem 1.25rem' }"
+  [pt]="{ header: { style: { padding: '0.75rem 1.25rem' } } }"
+  styleClass="dark:bg-zinc-900 dark:text-zinc-100 border dark:border-zinc-800 rounded-2xl shadow-xl"
+>
+  <div class="flex flex-col gap-3.5 mt-1">
+    <!-- add / rename -->
+    <div class="flex items-end gap-2">
+      <div class="flex flex-col gap-1 flex-1">
+        <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400">
+          {{ editingStationId() ? 'Rename station' : 'New station' }}
+        </label>
+        <input
+          pInputText
+          [ngModel]="stationName()"
+          (ngModelChange)="stationName.set($event)"
+          (keyup.enter)="canSaveStation && saveStation()"
+          placeholder="e.g. Ward 1, OPD, Skin Clinic, Theater, Admin Office"
+          class="w-full text-sm"
+        />
+      </div>
+      @if (editingStationId()) {
+        <button
+          *appHasPermission="permission.STATION_UPDATE"
+          pButton
+          label="Save"
+          [disabled]="!canSaveStation"
+          (click)="saveStation()"
+          class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition font-medium shadow-sm cursor-pointer"
+        ></button>
+        <button
+          pButton
+          label="Cancel"
+          (click)="cancelStationEdit()"
+          class="px-4 py-2 text-sm border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition font-medium cursor-pointer"
+        ></button>
+      } @else {
+        <button
+          *appHasPermission="permission.STATION_CREATE"
+          pButton
+          label="Add"
+          [disabled]="!canSaveStation"
+          (click)="saveStation()"
+          class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition font-medium shadow-sm cursor-pointer"
+        ></button>
+      }
+    </div>
+
+    <!-- list -->
+    @if (isStationsLoading()) {
+      <div class="text-sm text-zinc-400 py-6 text-center">Loading stations…</div>
+    } @else if (stations().length === 0) {
+      <div
+        class="text-sm text-zinc-400 py-6 text-center border border-dashed border-zinc-200 dark:border-zinc-700 rounded-xl"
+      >
+        No stations yet — add the first one above.
+      </div>
+    } @else {
+      <ul
+        class="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800 border border-zinc-100 dark:border-zinc-800 rounded-xl overflow-hidden"
+      >
+        @for (station of stations(); track station.id) {
+          <li class="flex items-center gap-3 px-3 py-2.5">
+            <i class="pi pi-map-marker text-sky-500"></i>
+            <span class="flex-1 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+              {{ station.name }}
+            </span>
+            <span class="text-xs text-zinc-400">
+              {{ station._count?.equipment ?? 0 }} equipment
+            </span>
+            @if (!station.active) {
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-200 dark:border-zinc-700"
+              >
+                Inactive
+              </span>
+            }
+            <button
+              *appHasPermission="permission.STATION_UPDATE"
+              (click)="editStation(station)"
+              title="Rename station"
+              class="text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 p-1.5 rounded-lg transition cursor-pointer"
+            >
+              <i class="pi pi-pencil"></i>
+            </button>
+            <button
+              *appHasPermission="permission.STATION_DELETE"
+              (click)="deleteStation(station)"
+              title="Remove station"
+              class="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 p-1.5 rounded-lg transition cursor-pointer"
+            >
+              <i class="pi pi-trash"></i>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="flex justify-end border-t border-zinc-100 dark:border-zinc-800 pt-3">
+      <button
+        type="button"
+        (click)="isStationsVisible.set(false)"
+        class="px-4 py-2 text-sm border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition font-medium cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  </div>
 </p-dialog>

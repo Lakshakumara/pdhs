@@ -31,6 +31,18 @@ export interface Institution {
   district?: District;
 }
 
+/** Sub-location inside an institute: Ward 1, OPD, Skin Clinic, Theater, … */
+export interface Station {
+  id: string;
+  name: string;
+  active: boolean;
+  institutionId: string;
+  institution?: { id: string; name: string };
+  _count?: { equipment: number };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface UserDto {
   id: string;
   username: string;
@@ -143,6 +155,8 @@ export interface Equipment {
   // Location Tracking
   assignedInstitutionId?: string;
   assignedInstitution?: Institution;
+  stationId?: string | null;
+  station?: Station | null;
   status: 'PDHS Store' | 'In Transit' | 'Assigned';
 }
 

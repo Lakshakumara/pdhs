@@ -17,7 +17,7 @@ import { QueryService } from '../../core/services/query.service';
 import { UpsertService } from '../../core/services/upsert.service';
 import { HasPermissionDirective } from '../../core/directives/permission-directive';
 import { Permission } from '../../core/constants/permissions';
-import { District, Institution } from '../../core/models/biomed.interface';
+import { District, Institution, Station } from '../../core/models/biomed.interface';
 
 @Component({
   selector: 'app-institution',
@@ -238,6 +238,94 @@ export class InstituteComponent implements OnInit {
       .subscribe({
         next: () => {
           this.loadGridPage();
+        },
+        error: () => {},
+      });
+  }
+
+  // ── Stations (Ward 1, OPD, Skin Clinic, …) ────────────────────────
+  isStationsVisible = signal<boolean>(false);
+  stationsInstitute = signal<Institution | null>(null);
+  stations = signal<Station[]>([]);
+  isStationsLoading = signal<boolean>(false);
+  isStationSaving = signal<boolean>(false);
+  stationName = signal<string>('');
+  editingStationId = signal<string | null>(null);
+
+  get canSaveStation(): boolean {
+    return this.stationName().trim().length >= 2 && !this.isStationSaving();
+  }
+
+  openStations(row: Institution) {
+    this.stationsInstitute.set(row);
+    this.stationName.set('');
+    this.editingStationId.set(null);
+    this.isStationsVisible.set(true);
+    this.loadStations(row.id);
+  }
+
+  loadStations(institutionId: string) {
+    this.isStationsLoading.set(true);
+    this.queryService
+      .getStations(institutionId)
+      .pipe(finalize(() => this.isStationsLoading.set(false)))
+      .subscribe({
+        next: (res) => this.stations.set(res.items),
+        error: () => {},
+      });
+  }
+
+  editStation(station: Station) {
+    this.editingStationId.set(station.id);
+    this.stationName.set(station.name);
+  }
+
+  cancelStationEdit() {
+    this.editingStationId.set(null);
+    this.stationName.set('');
+  }
+
+  saveStation() {
+    const name = this.stationName().trim();
+    if (name.length < 2 || this.isStationSaving()) return;
+
+    const institute = this.stationsInstitute();
+    if (!institute) return;
+
+    this.isStationSaving.set(true);
+    const request$ = this.editingStationId()
+      ? this.upsertService.updateStation(this.editingStationId()!, { name })
+      : this.upsertService.createStation({ institutionId: institute.id, name });
+
+    request$.pipe(finalize(() => this.isStationSaving.set(false))).subscribe({
+      next: () => {
+        this.cancelStationEdit();
+        this.loadStations(institute.id);
+      },
+      error: () => {},
+    });
+  }
+
+  deleteStation(station: Station) {
+    const institute = this.stationsInstitute();
+    if (!institute) return;
+
+    if (
+      !confirm(
+        `Are you sure you want to remove station "${station.name}" from "${institute.name}"?`,
+      )
+    ) {
+      return;
+    }
+
+    this.isStationsLoading.set(true);
+    this.upsertService
+      .deleteStation(station.id)
+      .pipe(finalize(() => this.isStationsLoading.set(false)))
+      .subscribe({
+        next: () => {
+          if (this.editingStationId() === station.id) this.cancelStationEdit();
+          this.loadStations(institute.id);
         },
         error: () => {},
       });

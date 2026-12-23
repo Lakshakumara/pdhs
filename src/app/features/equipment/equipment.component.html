@@ -110,6 +110,7 @@
           </th>
           <th class="text-xs">Manufacturer</th>
           <th class="text-xs">Assigned Location</th>
+          <th class="text-xs">Station</th>
           <th class="text-xs">Status</th>
           <th class="text-xs text-right">Actions</th>
         </tr>
@@ -148,6 +149,18 @@
           </td>
           <td class="font-medium text-zinc-700 dark:text-zinc-300">
             {{ eq.assignedInstitution?.name }}
+          </td>
+          <td>
+            @if (eq.station?.name) {
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-100 dark:border-sky-900 text-[10px] font-semibold"
+              >
+                <i class="pi pi-map-marker"></i>
+                {{ eq.station.name }}
+              </span>
+            } @else {
+              <span class="text-[10px] text-zinc-400 dark:text-zinc-500">—</span>
+            }
           </td>
           <td>
             <p-tag
@@ -201,6 +214,19 @@
               tooltipPosition="top"
             />
 
+            <ng-container *appHasPermission="Permission.EQUIPMENT_SET_STATION">
+              <p-button
+                *ngIf="eq.assignedInstitutionId"
+                icon="pi pi-map-marker"
+                [text]="true"
+                severity="info"
+                size="small"
+                (onClick)="openSetStationModal(eq)"
+                pTooltip="Set / change installed station"
+                tooltipPosition="top"
+              />
+            </ng-container>
+
             <p-button
               *ngIf="eq.status === 'PDHS Store'"
               label="Distribute"
@@ -217,13 +243,13 @@
 
       <ng-template pTemplate="loadingbody">
         <tr *ngFor="let i of [1, 2, 3, 4, 5]">
-          <td colspan="7" class="p-3"><p-skeleton height="1.25rem" /></td>
+          <td colspan="8" class="p-3"><p-skeleton height="1.25rem" /></td>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="7" class="p-8 text-center text-zinc-500">
+          <td colspan="8" class="p-8 text-center text-zinc-500">
             <i class="pi pi-box text-3xl mb-2 text-zinc-300 block"></i>
             No equipment assets registered matching the filters.
           </td>
@@ -1057,6 +1083,8 @@
           [(ngModel)]="assignDestInstitution"
           [suggestions]="institutionSuggestions()"
           (completeMethod)="searchInstitutions($event)"
+          (onSelect)="onAssignInstitutionSelect($event)"
+          (onClear)="onAssignInstitutionClear()"
           [forceSelection]="true"
           [fluid]="true"
           [dropdown]="true"
@@ -1093,6 +1121,30 @@
           </ng-template>
         </p-autocomplete>
       </div>
+
+      <div class="mt-4">
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1"
+          >Installed Station <span class="text-red-500">*</span></label
+        >
+        <p-select
+          [(ngModel)]="assignStationId"
+          [options]="stations()"
+          optionLabel="name"
+          optionValue="id"
+          [placeholder]="
+            assignDestInstitution ? 'Select ward / clinic / office…' : 'Select institution first'
+          "
+          [disabled]="!assignDestInstitution"
+          styleClass="w-full"
+          [showClear]="true"
+        />
+        @if (!stations().length && assignDestInstitution) {
+          <small class="text-xs text-amber-600 dark:text-amber-400 block mt-1">
+            No stations defined for this institution yet — add them from the Institutions page
+            (map-marker action).
+          </small>
+        }
+      </div>
     </ng-container>
 
     <ng-template pTemplate="footer">
@@ -1103,6 +1155,53 @@
         (onClick)="closeAssignModal()"
       />
       <p-button label="Confirm & Dispatch" (onClick)="submitAssignment()" />
+    </ng-template>
+  </p-dialog>
+
+  <!-- DIALOG: SET / CHANGE STATION -->
+  <p-dialog
+    header="Set Installed Station"
+    [(visible)]="showSetStationModal"
+    [modal]="true"
+    [style]="{ width: '26rem' }"
+    [breakpoints]="{ '640px': '95vw' }"
+    (onHide)="closeSetStationModal()"
+  >
+    <ng-container *ngIf="setStationEq as eq">
+      <p class="text-xs text-zinc-500 leading-relaxed mb-4">
+        Where is <strong>{{ eq.name }}</strong> installed at
+        <strong>{{ eq.assignedInstitution?.name }}</strong
+        >?
+      </p>
+
+      <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1"
+        >Station (Ward 1, OPD, Skin Clinic, Theater, Admin Office, …)</label
+      >
+      <p-select
+        [(ngModel)]="setStationId"
+        [options]="stations()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Select a station…"
+        [showClear]="true"
+        styleClass="w-full"
+      />
+      @if (!stations().length) {
+        <small class="text-xs text-amber-600 dark:text-amber-400 block mt-2">
+          No stations defined for this institution yet — add them from the Institutions page
+          (map-marker action).
+        </small>
+      }
+    </ng-container>
+
+    <ng-template pTemplate="footer">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="closeSetStationModal()"
+      />
+      <p-button label="Save Station" (onClick)="saveStationChoice()" />
     </ng-template>
   </p-dialog>
 </div>

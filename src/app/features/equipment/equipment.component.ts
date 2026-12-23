@@ -7,6 +7,7 @@ import {
   EquipmentCategory,
   Equipment,
   EquipmentSpareParts,
+  Station,
   Supplier,
 } from '../../core/models/biomed.interface';
 import { QueryService } from '../../core/services/query.service';
@@ -162,6 +163,15 @@ export class EquipmentComponent implements OnInit {
   public assignDestInstitution: Institution | null = null;
   readonly institutionSuggestions = signal<Institution[]>([]);
 
+  // Stations (Ward 1, OPD, …) of the destination / selected institution
+  readonly stations = signal<Station[]>([]);
+  public assignStationId: string | null = null;
+
+  // Set-station dialog (change where an already-assigned device sits)
+  public showSetStationModal = false;
+  public setStationEq: Equipment | null = null;
+  public setStationId: string | null = null;
+
   // Edit mode
   public isEditMode = false;
   public editingEquipmentId: string | null = null;
@@ -290,7 +300,9 @@ export class EquipmentComponent implements OnInit {
     this.selectedEq = eq;
     this.assignDestInstId = '';
     this.assignDestInstitution = null;
+    this.assignStationId = null;
     this.institutionSuggestions.set([]);
+    this.stations.set([]);
     this.showAssignModal = true;
   }
 
@@ -298,6 +310,33 @@ export class EquipmentComponent implements OnInit {
     this.showAssignModal = false;
     this.selectedEq = null;
     this.assignDestInstitution = null;
+    this.assignStationId = null;
+    this.stations.set([]);
+  }
+
+  /** Load the stations of an institute (for the assign / set-station selects). */
+  public loadStations(institutionId?: string | null) {
+    if (!institutionId) {
+      this.stations.set([]);
+      return;
+    }
+    this.queryService.getStations(institutionId).subscribe({
+      next: (res) => this.stations.set(res.items),
+      error: () => this.stations.set([]),
+    });
+  }
+
+  public onAssignInstitutionSelect(event: { value: Institution }) {
+    const inst = event?.value;
+    this.assignDestInstitution = inst;
+    this.assignStationId = null;
+    this.loadStations(inst?.id);
+  }
+
+  public onAssignInstitutionClear() {
+    this.assignDestInstitution = null;
+    this.assignStationId = null;
+    this.stations.set([]);
   }
 
   public submitAssignment() {
@@ -305,21 +344,62 @@ export class EquipmentComponent implements OnInit {
       this.notify.warn('Please select a destination institution.');
       return;
     }
+    if (!this.assignStationId) {
+      this.notify.warn('Please select the station where the equipment will be installed.');
+      return;
+    }
 
     const inst = this.assignDestInstitution;
 
     this.upsertService
-      .assignEquipment(this.assignEqId, inst.id, 'Institution', 1, inst.name)
+      .assignEquipment(this.assignEqId, inst.id, 'Institution', 1, inst.name, this.assignStationId)
       .subscribe({
         next: () => {
           this.getEquipment();
           this.showAssignModal = false;
           this.selectedEq = null;
           this.assignDestInstitution = null;
+          this.assignStationId = null;
+          this.stations.set([]);
           this.notify.success('Equipment Assigned to', inst.name);
         },
         error: () => {},
       });
+  }
+
+  // ── Set / change / clear the station of assigned equipment ─────────
+  public openSetStationModal(eq: Equipment) {
+    this.setStationEq = eq;
+    this.setStationId = eq.station?.id ?? null;
+    this.showSetStationModal = true;
+    this.loadStations(eq.assignedInstitutionId);
+  }
+
+  public closeSetStationModal() {
+    this.showSetStationModal = false;
+    this.setStationEq = null;
+    this.setStationId = null;
+    this.stations.set([]);
+  }
+
+  public saveStationChoice() {
+    const eq = this.setStationEq;
+    if (!eq) return;
+
+    this.upsertService.setEquipmentStation(eq.id, this.setStationId || null).subscribe({
+      next: (updated) => {
+        this.equipments.update((list) =>
+          list.map((e) =>
+            e.id === updated.id
+              ? { ...e, station: updated.station, stationId: updated.stationId }
+              : e,
+          ),
+        );
+        this.notify.success('Station updated', updated.station?.name ?? 'Station cleared');
+        this.closeSetStationModal();
+      },
+      error: () => {},
+    });
   }
 
   // Register New Asset Modal

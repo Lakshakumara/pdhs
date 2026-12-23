@@ -83,7 +83,7 @@ Password reset: `POST /api/auth/forgot-password` `{ email }` (always 200) → `M
 
 ### Prisma models (all in `prisma/schema.prisma`)
 
-`District, Institution, User, UserRole, UserPermission, RefreshToken, PasswordResetToken, Supplier, InventoryItem, ServicePlan, EquipmentSpareParts, Equipment, EquipmentDisposal, Assignment, RepairRequest, WorkOrder, VendorRepair, InspectedSparePart, PartUsed, ProcurementPlan, PurchaseOrder, PurchaseOrderItem, Grn, AuditLog, IdSequence, SeedSnapshot`.
+`District, Institution, Station, User, UserRole, UserPermission, RefreshToken, PasswordResetToken, Supplier, InventoryItem, ServicePlan, EquipmentSpareParts, Equipment, EquipmentDisposal, Assignment, RepairRequest, WorkOrder, VendorRepair, InspectedSparePart, PartUsed, ProcurementPlan, PurchaseOrder, PurchaseOrderItem, Grn, AuditLog, IdSequence, SeedSnapshot`.
 Enums: `RoleType` (14 roles), `ScopeType` (PDHS|RDHS|INSTITUTE), `PartStatus`.
 Note: there is **no `items` module/model** — items = `InventoryItem` in the `inventory` module.
 
@@ -160,6 +160,16 @@ src/app/
 4. `procurement.component.ts` still reads `suppliers$` from legacy `BiomedStateService` (hardcoded dead URL `http://10.20.16.5:3000/...`) → always empty; should move to `queryService.getSuppliers()`.
 5. FE form validation must stay in sync with `CreateSupplierDto` (phone regex, email, rating 1–5, name minLength 3).
 6. Role headers (`x-role`, `x-scope-type`, `x-scope-id`) are documented by `ActiveRoleGuard` but the FE interceptor currently sends **only** `Authorization` — if `ActiveRoleGuard` rejects requests, add these headers to `user-session.interceptor.ts` (or rely on its default `roles[0]` fallback).
+
+---
+
+## Institute Stations (sub-locations: Ward 1, OPD, Theater, …)
+
+- **Model**: `Station` in `biomed.interface.ts` (+ `Equipment.stationId/station`). Backend `GET /api/stations?institutionId=&page=&size=`; writes `POST/PUT/DELETE /api/stations` (perms `STATION_*`); equipment `PUT /api/equipment/:id/station` (perm `EQUIPMENT_SET_STATION`).
+- **Services**: reads `queryService.getStations(institutionId?, page, size)`; writes `upsertService.createStation/updateStation/deleteStation/setEquipmentStation`; `assignEquipment(..., stationId)` takes an optional 6th `stationId` param.
+- **Institute page**: map-marker row action (`*appHasPermission STATION_VIEW`) opens the Stations dialog — add/rename (`name` minLength 2, maxLength 80), list with equipment count + Inactive badge, edit/delete gated by `STATION_UPDATE`/`STATION_DELETE`.
+- **Equipment page**: "Station" column + badge; Assign dialog has a required station `p-select` shown when status = Assigned (validated before submit); "Set Installed Station" row action (`EQUIPMENT_SET_STATION` + assigned only) opens a modal that updates the row in place. Institution autocomplete `(onSelect)/(onClear)` reloads that institution's stations.
+- **Gotcha**: structural directives can't share an element — permission + `ngIf` must nest inside `<ng-container *appHasPermission>`; `AutoCompleteSelectEvent` must be typed `{ value: Institution }` (strictTemplates).
 
 ---
 

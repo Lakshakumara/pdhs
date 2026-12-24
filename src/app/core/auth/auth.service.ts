@@ -100,6 +100,26 @@ export class AuthService {
     return this.http.post<void>(`${this.baseUrl}/reset-password`, { token, newPassword });
   }
 
+  /** Self-service password change (authenticated user, current password required). */
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/change-password`, {
+      currentPassword,
+      newPassword,
+    });
+  }
+
+  /**
+   * Self-service rename. The backend revokes all refresh tokens because
+   * the JWT embeds the old username — the caller must force a re-login
+   * (authService.logout()) after success.
+   */
+  changeUsername(currentPassword: string, newUsername: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/change-username`, {
+      currentPassword,
+      newUsername,
+    });
+  }
+
   /**
    * Clears auth state and navigates to /login. Call this from UI
    * actions (logout button). For "token rejected by backend" cases

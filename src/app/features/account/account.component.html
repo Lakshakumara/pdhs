@@ -1,0 +1,152 @@
+<p-dialog
+  header="My Account"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+  styleClass="dark:bg-zinc-900 dark:text-zinc-100 border dark:border-zinc-800 rounded-2xl shadow-xl"
+>
+  <div class="flex flex-col gap-5 mt-1">
+    <!-- ── Username ─────────────────────────────────────────────── -->
+    <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col gap-3">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-user text-emerald-600 dark:text-emerald-400"></i>
+        <h3 class="text-sm font-bold text-zinc-800 dark:text-zinc-100">Username</h3>
+      </div>
+      <p class="text-xs text-zinc-500 dark:text-zinc-400">
+        Current:
+        <span class="font-mono font-semibold text-zinc-700 dark:text-zinc-200">{{
+          currentUsername
+        }}</span>
+        — changing it signs you out everywhere.
+      </p>
+
+      <form [formGroup]="usernameForm" (ngSubmit)="changeUsername()" class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider"
+            >New Username *</label
+          >
+          <input
+            pInputText
+            formControlName="newUsername"
+            placeholder="e.g. john.doe"
+            autocomplete="username"
+            class="w-full"
+          />
+          @if (
+            usernameForm.get('newUsername')?.touched && usernameForm.get('newUsername')?.invalid
+          ) {
+            <small class="text-red-500 text-xs"
+              >At least 3 characters — lowercase letters, numbers, dots, hyphens or underscores
+              only.</small
+            >
+          }
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider"
+            >Current Password *</label
+          >
+          <input
+            pInputText
+            type="password"
+            formControlName="currentPassword"
+            autocomplete="current-password"
+            class="w-full"
+          />
+          @if (
+            usernameForm.get('currentPassword')?.touched &&
+            usernameForm.get('currentPassword')?.invalid
+          ) {
+            <small class="text-red-500 text-xs">Current password is required.</small>
+          }
+        </div>
+
+        <button
+          pButton
+          type="submit"
+          label="Update Username"
+          icon="pi pi-check"
+          [loading]="savingUsername()"
+          class="self-start"
+        ></button>
+      </form>
+    </section>
+
+    <!-- ── Password ─────────────────────────────────────────────── -->
+    <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col gap-3">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-lock text-emerald-600 dark:text-emerald-400"></i>
+        <h3 class="text-sm font-bold text-zinc-800 dark:text-zinc-100">Password</h3>
+      </div>
+      <p class="text-xs text-zinc-500 dark:text-zinc-400">
+        Minimum 8 characters. You stay signed in after the change.
+      </p>
+
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider"
+            >Current Password *</label
+          >
+          <input
+            pInputText
+            type="password"
+            formControlName="currentPassword"
+            autocomplete="current-password"
+            class="w-full"
+          />
+          @if (
+            passwordForm.get('currentPassword')?.touched &&
+            passwordForm.get('currentPassword')?.invalid
+          ) {
+            <small class="text-red-500 text-xs">Current password is required.</small>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider"
+            >New Password *</label
+          >
+          <input
+            pInputText
+            type="password"
+            formControlName="newPassword"
+            autocomplete="new-password"
+            class="w-full"
+          />
+          @if (
+            passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.invalid
+          ) {
+            <small class="text-red-500 text-xs">At least 8 characters.</small>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider"
+            >Confirm New Password *</label
+          >
+          <input
+            pInputText
+            type="password"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            class="w-full"
+          />
+          @if (passwordForm.touched && passwordForm.errors?.['passwordMismatch']) {
+            <small class="text-red-500 text-xs">Passwords do not match.</small>
+          }
+        </div>
+
+        <button
+          pButton
+          type="submit"
+          label="Update Password"
+          icon="pi pi-key"
+          [loading]="savingPassword()"
+          class="self-start"
+        ></button>
+      </form>
+    </section>
+  </div>
+</p-dialog>

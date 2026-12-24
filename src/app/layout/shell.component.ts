@@ -1,4 +1,12 @@
-import { Component, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  HostListener,
+  signal,
+  computed,
+} from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { UserFacadeService } from '../core/services/user-facade.service';
@@ -6,6 +14,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { HasPermissionDirective } from '../core/directives/permission-directive';
 import { RoleType } from '../core/models/permission.types';
 import { Permission } from '../core/constants/permissions';
+import { AccountComponent } from '../features/account/account.component';
 
 /**
  * ShellComponent — the authenticated application layout.
@@ -29,7 +38,14 @@ import { Permission } from '../core/constants/permissions';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [HasPermissionDirective, CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    HasPermissionDirective,
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    AccountComponent,
+  ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.css',
 })
@@ -37,6 +53,21 @@ export class ShellComponent implements OnInit, OnDestroy {
   public permission = Permission;
   public isDarkMode = false;
   public isSidebarCollapsed = false;
+
+  /** "My Account" dialog, opened from the header user pill's menu. */
+  @ViewChild(AccountComponent) private account?: AccountComponent;
+
+  /** Inline dropdown on the header user pill (right-aligned — no popup overflow). */
+  readonly userMenuOpen = signal(false);
+
+  /** Outside-click closes the account menu (the header's backdrop-blur
+   *  would trap a fixed overlay, so we listen on document instead). */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    if (!this.userMenuOpen()) return;
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest('.account-menu')) this.userMenuOpen.set(false);
+  }
 
   /** Ticks every second while impersonating, to drive the banner countdown. */
   private readonly now = signal(Date.now());
@@ -80,7 +111,13 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   public logout() {
+    this.userMenuOpen.set(false);
     this.authService.logout();
+  }
+
+  public openAccount() {
+    this.userMenuOpen.set(false);
+    this.account?.open();
   }
 
   /** Banner Exit button — restores the admin's real session. */

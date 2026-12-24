@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, tap, catchError } from 'rxjs';
 import {
+  District,
   Equipment,
   EquipmentAssignment,
   EscalateToVendorDto,
@@ -328,6 +329,31 @@ export class UpsertService {
     return this.http.delete<Station>(`${this.baseUrl}/stations/${id}`).pipe(
       tap(() => {
         this.notify.success('Station removed', 'Station removed/deactivated successfully');
+      }),
+    );
+  }
+
+  // ── Districts (admin panel) ───────────────────────────────────────
+  createDistrict(payload: { name: string }): Observable<District> {
+    return this.http.post<District>(`${this.baseUrl}/districts`, payload).pipe(
+      tap((district) => {
+        this.notify.success('District added', `District "${district.name}" created`);
+      }),
+    );
+  }
+
+  updateDistrict(id: string, payload: { name: string }): Observable<District> {
+    return this.http.put<District>(`${this.baseUrl}/districts/${id}`, payload).pipe(
+      tap((district) => {
+        this.notify.success('District updated', `District "${district.name}" updated`);
+      }),
+    );
+  }
+
+  deleteDistrict(id: string): Observable<District> {
+    return this.http.delete<District>(`${this.baseUrl}/districts/${id}`).pipe(
+      tap((district) => {
+        this.notify.success('District removed', `District "${district.name}" deleted`);
       }),
     );
   }

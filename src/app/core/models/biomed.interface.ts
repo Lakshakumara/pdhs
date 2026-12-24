@@ -4,6 +4,8 @@ import { ScopeType, RoleType } from './permission.types';
 export interface District {
   id: string;
   name: string;
+  /** Number of institutions linked to this district (admin panel table). */
+  institutionCount?: number;
 }
 
 export type InstitutionType =

@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -12,9 +12,11 @@ import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { AutoComplete, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { forkJoin, finalize } from 'rxjs';
 import { QueryService } from '../../core/services/query.service';
 import { UpsertService } from '../../core/services/upsert.service';
+import { UserFacadeService } from '../../core/services/user-facade.service';
 import { HasPermissionDirective } from '../../core/directives/permission-directive';
 import { Permission } from '../../core/constants/permissions';
 import { District, Institution, Station } from '../../core/models/biomed.interface';
@@ -31,12 +33,19 @@ import { District, Institution, Station } from '../../core/models/biomed.interfa
     SelectModule,
     ButtonModule,
     InputTextModule,
+    AutoComplete,
     HasPermissionDirective,
   ],
   templateUrl: './institute.component.html',
 })
 export class InstituteComponent implements OnInit {
   readonly permission = Permission;
+
+  // ── Scope (PDHS = all districts, RDHS = own district, INSTITUTE = own row) ──
+  readonly scopeType = computed(() => this.userFacade.activeRole()?.scopeType);
+  /** district filter chips + district form field are PDHS-only */
+  readonly isProvinceScope = computed(() => this.scopeType() === 'PDHS');
+  readonly isRdhsScope = computed(() => this.scopeType() === 'RDHS');
 
   // App Signals
   institutions = signal<Institution[]>([]);
@@ -52,19 +61,9 @@ export class InstituteComponent implements OnInit {
   selectedDistrictId = signal<string | null>(null);
   selectedType = signal<string | null>(null);
 
-  // Predefined Institutional Types
-  institutionTypes = [
-    { label: 'Teaching Hospital (TH)', value: 'TH' },
-    { label: 'District General Hospital (DGH)', value: 'DGH' },
-    { label: 'Base Hospital (BH)', value: 'Base Hospital' },
-    { label: 'Divisional Hospital (DH)', value: 'Divisional Hospital' },
-    { label: 'Primary Medical Care Unit (PMCU)', value: 'PMCU' },
-    { label: 'MOH Office', value: 'MOH Office' },
-    { label: 'PDHS Office', value: 'PDHS Office' },
-    { label: 'RDHS Office', value: 'RDHS Office' },
-    { label: 'STD Clinic', value: 'STD Clinic' },
-    { label: 'Other', value: 'OTHER' },
-  ];
+  // Facility types — fetched from the DB (distinct institution.type, scope-filtered)
+  institutionTypes = signal<{ label: string; value: string }[]>([]);
+  typeSuggestions = signal<string[]>([]);
 
   institutionForm: FormGroup;
   first = 0;
@@ -74,6 +73,7 @@ export class InstituteComponent implements OnInit {
     private fb: FormBuilder,
     private queryService: QueryService,
     private upsertService: UpsertService,
+    private userFacade: UserFacadeService,
   ) {
     this.institutionForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
@@ -95,6 +95,7 @@ export class InstituteComponent implements OnInit {
 
     forkJoin({
       districts: this.queryService.getDistricts(),
+      types: this.queryService.getInstituteTypes(),
       grid: this.queryService.getInstitute(
         page,
         this.rows,
@@ -105,8 +106,9 @@ export class InstituteComponent implements OnInit {
     })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: ({ districts, grid }) => {
+        next: ({ districts, types, grid }) => {
           this.districts.set(districts);
+          this.institutionTypes.set(types.map((t) => ({ label: t, value: t })));
           this.institutions.set(grid.items);
           this.totalRecords.set(grid.total);
         },
@@ -152,6 +154,16 @@ export class InstituteComponent implements OnInit {
     this.selectedType.set(type);
     this.first = 0;
     this.loadGridPage();
+  }
+
+  /** Autocomplete suggestions for the facility-type form field (DB catalog + free text for new types). */
+  filterTypeSuggestions(event: AutoCompleteCompleteEvent) {
+    const query = event.query.toLowerCase();
+    this.typeSuggestions.set(
+      this.institutionTypes()
+        .map((t) => t.value)
+        .filter((v) => v.toLowerCase().includes(query)),
+    );
   }
 
   clearFilters() {
@@ -220,7 +232,8 @@ export class InstituteComponent implements OnInit {
     request$.pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: () => {
         this.isDialogVisible.set(false);
-        this.loadGridPage();
+        // full reload so a newly-typed facility type shows up in chips/suggestions
+        this.loadMetadataAndGrid();
       },
       error: () => {},
     });

@@ -57,42 +57,57 @@
       }
     </div>
 
-    <!-- Filter Chips: District & Facility Type -->
+    <!-- Filter Chips: District (PDHS only) & Facility Type -->
     <div
       class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-800"
     >
-      <!-- District Filter Chips -->
-      <div>
-        <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-2"
-          >Filter by District / RDHS</span
-        >
-        <div class="flex flex-wrap gap-1.5">
-          <button
-            (click)="filterByDistrict(null)"
-            [class]="
-              !selectedDistrictId()
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-            "
-            class="text-xs px-2.5 py-1 rounded-lg font-medium transition cursor-pointer"
+      <!-- District Filter Chips — province scope only -->
+      @if (isProvinceScope()) {
+        <div>
+          <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-2"
+            >Filter by District / RDHS</span
           >
-            All Districts
-          </button>
-          @for (d of districts(); track d.id) {
+          <div class="flex flex-wrap gap-1.5">
             <button
-              (click)="filterByDistrict(d.id)"
+              (click)="filterByDistrict(null)"
               [class]="
-                selectedDistrictId() === d.id
+                !selectedDistrictId()
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
               "
               class="text-xs px-2.5 py-1 rounded-lg font-medium transition cursor-pointer"
             >
-              {{ d.name }}
+              All Districts
             </button>
-          }
+            @for (d of districts(); track d.id) {
+              <button
+                (click)="filterByDistrict(d.id)"
+                [class]="
+                  selectedDistrictId() === d.id
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                "
+                class="text-xs px-2.5 py-1 rounded-lg font-medium transition cursor-pointer"
+              >
+                {{ d.name }}
+              </button>
+            }
+          </div>
         </div>
-      </div>
+      } @else if (isRdhsScope()) {
+        <!-- RDHS: fixed to its own district — no district picking possible -->
+        <div>
+          <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-2"
+            >District (RDHS scope)</span
+          >
+          <span
+            class="inline-flex items-center gap-1.5 bg-emerald-600 text-white shadow-sm text-xs px-2.5 py-1 rounded-lg font-medium"
+          >
+            <i class="pi pi-map-marker"></i>
+            {{ districts()[0]?.name ?? 'Own district' }}
+          </span>
+        </div>
+      }
 
       <!-- Facility Type Filter Chips -->
       <div>
@@ -111,7 +126,7 @@
           >
             All Types
           </button>
-          @for (type of institutionTypes; track type.value) {
+          @for (type of institutionTypes(); track type.value) {
             <button
               (click)="filterByType(type.value)"
               [class]="
@@ -246,34 +261,37 @@
   styleClass="dark:bg-zinc-900 dark:text-zinc-100 border dark:border-zinc-800 rounded-2xl shadow-xl"
 >
   <form [formGroup]="institutionForm" (ngSubmit)="save()" class="flex flex-col gap-3.5 mt-1">
-    <div class="flex flex-col gap-1">
-      <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400"
-        >District Boundary Assignment</label
-      >
-      <p-select
-        [options]="districts()"
-        formControlName="districtId"
-        optionLabel="name"
-        optionValue="id"
-        placeholder="Select a District (Optional for Provincial)"
-        styleClass="w-full"
-      >
-      </p-select>
-    </div>
+    @if (isProvinceScope()) {
+      <div class="flex flex-col gap-1">
+        <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400"
+          >District Boundary Assignment</label
+        >
+        <p-select
+          [options]="districts()"
+          formControlName="districtId"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Select a District (Optional for Provincial)"
+          styleClass="w-full"
+        >
+        </p-select>
+      </div>
+    }
 
     <div class="flex flex-col gap-1">
       <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400"
         >Facility Type Classification *</label
       >
-      <p-select
-        [options]="institutionTypes"
+      <!-- Suggestions come from the DB catalog; typing a new value creates a new type -->
+      <p-autocomplete
         formControlName="type"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Select Facility Level"
+        [suggestions]="typeSuggestions()"
+        (completeMethod)="filterTypeSuggestions($event)"
+        placeholder="Select or type a facility type"
+        [showClear]="true"
         styleClass="w-full"
       >
-      </p-select>
+      </p-autocomplete>
       @if (institutionForm.get('type')?.touched && institutionForm.get('type')?.invalid) {
         <small class="text-red-500 text-xs">Classification type is required.</small>
       }

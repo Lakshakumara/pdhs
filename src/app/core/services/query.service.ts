@@ -41,6 +41,11 @@ export class QueryService {
     return this.http.get<District[]>(`${this.baseUrl}/districts`);
   }
 
+  /** Distinct facility types from the DB (scope-filtered by the backend). */
+  getInstituteTypes() {
+    return this.http.get<string[]>(`${this.baseUrl}/institute/types`);
+  }
+
   getInstitute(page: number, size: number, search?: string, districtId?: string, type?: string) {
     let params = new HttpParams().set('page', page).set('size', size);
 
